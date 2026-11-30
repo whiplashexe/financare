@@ -1,17 +1,12 @@
 import { Text } from '@/components/ui/text';
+import { toDigits, withDots } from '@/lib/format';
 import { THEME } from '@/lib/theme';
 import { useColorScheme } from 'nativewind';
 import { useRef, useState, type ComponentRef } from 'react';
 import { Control, FieldValues, Path, useController } from 'react-hook-form';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
-const MAX_DIGITS = 12;
 const FONT_FAMILY = 'SpaceGrotesk_700Bold';
-
-const toDigits = ({ text }: { text: string }) =>
-  text.replace(/\D/g, '').replace(/^0+/, '').slice(0, MAX_DIGITS);
-
-const withDots = ({ digits }: { digits: string }) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
 const fontSizeFor = ({ length }: { length: number }) => {
   if (length > 9) return 32;

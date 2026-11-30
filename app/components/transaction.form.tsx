@@ -1,6 +1,7 @@
 import { AmountInput } from '@/components/amount.input';
 import { FormField } from '@/components/form.field';
 import { LocationField } from '@/components/location.field';
+import { TransactionItems } from '@/components/transaction.items';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Text } from '@/components/ui/text';
@@ -8,11 +9,17 @@ import type { Account } from '@/lib/api/accounts';
 import type { Category } from '@/lib/api/categories';
 import { applyApiError } from '@/lib/api/form.errors';
 import type { TransactionInput, TransactionType } from '@/lib/api/transactions';
+import { formatMoney } from '@/lib/format';
+import {
+  itemsTotal,
+  toTransactionInput,
+  transactionSchema,
+  type TransactionValues,
+} from '@/lib/transaction.schema';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { useEffect, useState } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { View } from 'react-native';
-import z from 'zod';
 
 const TYPES: { value: TransactionType; label: string }[] = [
   { value: 'OUTCOME', label: 'Outcome' },
@@ -24,56 +31,6 @@ const AMOUNT_LABEL: Record<TransactionType, string> = {
   OUTCOME: 'Amount spent',
   INCOME: 'Amount received',
   TRANSFER: 'Amount to transfer',
-};
-
-const schema = z
-  .object({
-    type: z.enum(['INCOME', 'OUTCOME', 'TRANSFER']),
-    amount: z
-      .string()
-      .min(1, 'amount required')
-      .regex(/^\d+$/, 'number only')
-      .refine((value) => Number(value) > 0, 'must be more than 0'),
-    name: z.string().trim().min(1, 'name required').max(100, 'max 100 characters'),
-    account_id: z.string().min(1, 'choose an account'),
-    to_account_id: z.string(),
-    admin_fee: z.string().regex(/^\d*$/, 'number only'),
-    category_id: z.string(),
-    location: z.string().trim().max(255, 'max 255 characters'),
-    note: z.string().trim().max(1000, 'max 1000 characters'),
-  })
-  .superRefine((values, ctx) => {
-    if (values.type !== 'TRANSFER') return;
-    if (!values.to_account_id) {
-      ctx.addIssue({ code: 'custom', path: ['to_account_id'], message: 'choose a destination' });
-    } else if (values.to_account_id === values.account_id) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['to_account_id'],
-        message: 'destination must be different',
-      });
-    }
-  });
-
-type Values = z.infer<typeof schema>;
-
-const toInput = (values: Values): TransactionInput => {
-  const input: TransactionInput = {
-    type: values.type,
-    name: values.name,
-    amount: Number(values.amount),
-    date: new Date().toISOString(),
-    account_id: values.account_id,
-  };
-  if (values.type === 'TRANSFER') {
-    input.to_account_id = values.to_account_id;
-    if (values.admin_fee) input.admin_fee = Number(values.admin_fee);
-  } else if (values.category_id) {
-    input.category_id = values.category_id;
-  }
-  if (values.location) input.location = values.location;
-  if (values.note) input.note = values.note;
-  return input;
 };
 
 type ChipOption = { value: string; label: string };
@@ -132,8 +89,8 @@ export const TransactionForm = ({
     setValue,
     watch,
     formState: { isSubmitting },
-  } = useForm<Values>({
-    resolver: zodResolver(schema),
+  } = useForm<TransactionValues>({
+    resolver: zodResolver(transactionSchema),
     defaultValues: {
       type: initialType,
       amount: '',
@@ -142,6 +99,7 @@ export const TransactionForm = ({
       to_account_id: '',
       admin_fee: '',
       category_id: '',
+      items: [],
       location: '',
       note: '',
     },
@@ -150,6 +108,14 @@ export const TransactionForm = ({
   const type = watch('type');
   const accountId = watch('account_id');
   const isTransfer = type === 'TRANSFER';
+  const amount = watch('amount');
+  const items = useWatch({ control, name: 'items' });
+  const total = itemsTotal({ items });
+  const hasItems = !isTransfer && items.length > 0 && total > 0;
+
+  useEffect(() => {
+    if (total > 0) setValue('amount', String(total), { shouldValidate: true });
+  }, [total, setValue]);
 
   const accountOptions = accounts.map((account) => ({ value: account.id, label: account.name }));
   const destinationOptions = accountOptions.filter((option) => option.value !== accountId);
@@ -168,7 +134,7 @@ export const TransactionForm = ({
       }
     }
     try {
-      await onSubmit(toInput(values));
+      await onSubmit(toTransactionInput(values));
     } catch (e) {
       setFormError(
         applyApiError(e, setError, [
@@ -178,6 +144,7 @@ export const TransactionForm = ({
           'to_account_id',
           'admin_fee',
           'category_id',
+          'items',
           'location',
           'note',
         ])
@@ -208,6 +175,13 @@ export const TransactionForm = ({
         )}
       />
       <AmountInput control={control} name="amount" label={AMOUNT_LABEL[type]} />
+      {hasItems ? (
+        <Text className="-mt-4 text-center text-sm text-muted-foreground">
+          {amount === String(total)
+            ? 'Updated from items'
+            : `Items total ${formatMoney({ amount: total, hidden: false })} · difference ${formatMoney({ amount: Math.abs(Number(amount || 0) - total), hidden: false })}`}
+        </Text>
+      ) : null}
       <FormField
         control={control}
         name="name"
@@ -251,20 +225,23 @@ export const TransactionForm = ({
           />
         </>
       ) : (
-        <Controller
-          control={control}
-          name="category_id"
-          render={({ field, fieldState }) => (
-            <ChipGroup
-              label="Category (optional)"
-              options={categoryOptions}
-              value={field.value}
-              onChange={field.onChange}
-              error={fieldState.error?.message}
-              allowClear
-            />
-          )}
-        />
+        <>
+          <Controller
+            control={control}
+            name="category_id"
+            render={({ field, fieldState }) => (
+              <ChipGroup
+                label="Category (optional)"
+                options={categoryOptions}
+                value={field.value}
+                onChange={field.onChange}
+                error={fieldState.error?.message}
+                allowClear
+              />
+            )}
+          />
+          <TransactionItems control={control} setValue={setValue} />
+        </>
       )}
       <LocationField control={control} name="location" label="Location (optional)" />
       <FormField control={control} name="note" label="Note (optional)" multiline />

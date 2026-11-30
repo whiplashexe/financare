@@ -12,7 +12,7 @@ import * as Device from 'expo-device';
 import { request, restoreSession, setSessionLostHandler } from '@/lib/api/client';
 import { tokens } from '@/lib/auth/token.store';
 import { queryClient } from '@/lib/query';
-import { updatedPReferences, updatePreferences } from '@/lib/api/profile';
+import { updatePreferences } from '@/lib/api/profile';
 
 export type User = {
   id: string;
