@@ -12,6 +12,7 @@ import { greeting } from '@/lib/greeting';
 import { useAccounts } from '@/lib/hooks/use.accounts';
 import { useCategories } from '@/lib/hooks/use.categories';
 import { useDashboard } from '@/lib/hooks/use.dashboard';
+import { Link } from 'expo-router';
 import { ActivityIndicator, Alert, RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -63,6 +64,20 @@ const HomeScreen = () => {
               <Text className="font-grotesk-bold text-3xl">
                 {formatMoney({ amount: accounts.data?.total_balance ?? 0, hidden })}
               </Text>
+              <View className="mt-3 flex-1 flex-row gap-2">
+                <Link asChild href={'/(app)/new-transaction'}>
+                  <Button>
+                    <HugeIcon icon={ICONS.Transaction} />
+                    <Text>New Transactions</Text>
+                  </Button>
+                </Link>
+                <Link asChild href={'/transactions'}>
+                  <Button variant="secondary">
+                    <HugeIcon icon={ICONS.Transfer} />
+                    <Text>Transfers</Text>
+                  </Button>
+                </Link>
+              </View>
             </View>
           </View>
           <AccountCarousel accounts={accounts.data?.accounts ?? []} hidden={hidden} />

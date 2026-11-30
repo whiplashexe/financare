@@ -9,6 +9,7 @@ const AppLayout = () => {
         <Stack.Screen name="onboarding" />
         <Stack.Screen name="accounts" />
         <Stack.Screen name="new-account" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="new-transaction" options={{ presentation: 'modal' }} />
       </Stack>
     </OnBoardingProvider>
   );

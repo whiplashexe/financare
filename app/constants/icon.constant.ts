@@ -1,6 +1,7 @@
 import {
   Activity,
   Add,
+  ArrowDataTransferDiagonalFreeIcons,
   ArrowLeft,
   BankIcon,
   Calendar,
@@ -28,6 +29,7 @@ export const ICONS = {
   Home: Home,
   Account: CreditCard,
   Profile: Profile,
+  Transfer: ArrowDataTransferDiagonalFreeIcons,
   Add: Add,
   Transaction: TransactionIcon,
   Plan: Calendar,

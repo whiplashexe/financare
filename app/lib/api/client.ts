@@ -6,6 +6,7 @@ type Options = {
   method?: string;
   body?: unknown;
   auth?: boolean;
+  headers?: Record<string, string>;
 };
 
 type Envelope<T> = {
@@ -33,7 +34,7 @@ export const setSessionLostHandler = (handler: () => void) => {
 const send = async <T>(path: string, options: Options, retried: boolean): Promise<T> => {
   const { method = 'GET', body, auth = true } = options;
 
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = { ...options.headers };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const access = tokens.getAccess();
   if (auth && access) headers.Authorization = `Bearer ${access}`;

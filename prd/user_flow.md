@@ -386,7 +386,7 @@ The form has a swap button (⇄) to reverse the source and destination. The dest
 
 **Additional rules**
 
-- Insufficient source balance: can still be saved with a warning, same as outcome (the source balance becomes negative).
+- Insufficient source balance: the mobile app blocks the transfer before sending it when `amount + admin_fee` is greater than the source account's `current_balance`, and shows "Insufficient balance in <account>" on the amount field. The server does not enforce this: a transfer that still reaches it (another client, or a stale balance) is saved with a `NEGATIVE_BALANCE` warning, same as outcome.
 - Future dates are rejected, same as other transactions.
 - The admin fee is stored as a separate outcome transaction linked to the transfer via `parent_transaction_id`. Because they are linked, editing or deleting the transfer also edits or deletes its admin fee, in a single database transaction.
 - Editing a transfer (amount, date, source, or destination) recalculates the balances of all affected accounts, including the old account.

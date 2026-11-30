@@ -1,6 +1,7 @@
 import { HugeIcon } from '@/components/ui/hugeicon';
 import { Text } from '@/components/ui/text';
 import { CATEGORY_ICON, TYPE_FALLBACK_ICON } from '@/constants/category.constant';
+import { ICONS } from '@/constants/icon.constant';
 import type { Account } from '@/lib/api/accounts';
 import type { Category } from '@/lib/api/categories';
 import type { TransactionSummary } from '@/lib/api/transactions';
@@ -132,7 +133,9 @@ export const RecentTransactions = ({
   return (
     <View className="gap-4 px-6">
       <View className="flex-row items-center justify-between">
-        <Text className="font-grotesk-bold text-xl">Recent transactions</Text>
+        <Text className="font-grotesk-bold text-xl">
+          <HugeIcon icon={ICONS.Transaction} /> Recent transactions
+        </Text>
         <Link href="/transactions" asChild>
           <Pressable hitSlop={8}>
             <Text className="font-grotesk-medium text-muted-foreground">See all</Text>
