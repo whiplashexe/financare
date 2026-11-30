@@ -16,6 +16,7 @@ import {
   ImageInput,
   ReorderImagesInput,
   ListTransactionsQuery,
+  LocationsQuery,
   TrashQuery,
   UpdateTransactionInput,
 } from "../validations/transaction.validation.js";
@@ -79,6 +80,15 @@ export class TransactionController {
       permanent,
     });
     ApiResponse.noContent(res);
+  };
+
+  static locations = async (req: Request, res: Response) => {
+    const query = req.query as unknown as LocationsQuery;
+    const rows = await TransactionService.locations({
+      userId: req.user!.id,
+      query,
+    });
+    ApiResponse.ok(res, TRANSACTION_MESSAGE.LOCATIONS_LISTED, rows);
   };
 
   static trash = async (req: Request, res: Response) => {

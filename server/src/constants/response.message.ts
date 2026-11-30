@@ -120,6 +120,7 @@ export const TRANSACTION_MESSAGE = {
   DELETED: "Transaction deleted successfully",
   RESTORED: "Transaction restored successfully",
   TRASH_LISTED: "Trash fetched successfully",
+  LOCATIONS_LISTED: "Locations fetched successfully",
   FEE_IS_LINKED:
     "An admin fee is managed through its transfer; change the transfer instead",
   TRANSFER_NEEDS_DESTINATION: "A transfer needs a destination account",

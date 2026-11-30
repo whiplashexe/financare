@@ -397,6 +397,7 @@ Request: `{ "count": 2 }` (1–5). Response `200`:
 | PATCH  | `/transactions/:id`                 | Update                                                 |
 | DELETE | `/transactions/:id`                 | Move to trash (`?permanent=true` for permanent delete) |
 | GET    | `/transactions/trash`               | Trash contents                                         |
+| GET    | `/transactions/locations`           | Locations used before, for suggestions                 |
 | POST   | `/transactions/:id/restore`         | Restore from trash                                     |
 | POST   | `/transactions/:id/images`          | Add image                                              |
 | DELETE | `/transactions/:id/images/:imageId` | Delete image                                           |
@@ -439,6 +440,12 @@ Query (all optional; unknown parameters return `400`):
 Order: `date` descending, ties broken by `id` descending, so pages are stable. Trashed transactions are never listed here. A transfer's admin fee appears as its own outcome row (`parent_transaction_id` set).
 
 Response `200`: `data` is an array of compact objects `{ id, type, name, amount, date, account_id, to_account_id, category_id, parent_transaction_id, tags, source, images_count, items_count, thumbnail_url }` (no items and no full image URLs), and the envelope carries `pagination: { next_cursor, limit }` with `next_cursor: null` on the last page.
+
+### GET `/transactions/locations`
+
+Suggestions for the location field, built from the user's own transactions. Query (unknown parameters return `400`): `q` (optional, up to 100 characters, case-insensitive substring; `%` and `_` are matched literally) and `limit` (1 to 20, default 10).
+
+Response `200`: `data` is an array of `{ "location", "count", "last_used_at" }`. Locations are grouped ignoring case and surrounding spaces; `location` is the spelling of the most recent transaction in the group, `count` the number of transactions, and `last_used_at` the latest transaction `date`. Order: with `q`, locations that start with it come first; then by `count` (most used first), then `last_used_at` (newest first). Trashed transactions and empty locations are left out.
 
 ### POST `/transactions`
 

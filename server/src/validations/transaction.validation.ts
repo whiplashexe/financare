@@ -167,6 +167,13 @@ export class TransactionValidation {
     })
     .strict();
 
+  static LOCATIONS_QUERY = z
+    .object({
+      q: z.string().trim().max(100).optional(),
+      limit: z.coerce.number().int().min(1).max(20).default(10),
+    })
+    .strict();
+
   static LIST_QUERY = z
     .object({
       from: dayOrInstant.optional(),
@@ -202,6 +209,7 @@ export type UpdateTransactionInput = z.infer<typeof TransactionValidation.UPDATE
 export type DeleteTransactionQuery = z.infer<
   typeof TransactionValidation.DELETE_QUERY
 >;
+export type LocationsQuery = z.infer<typeof TransactionValidation.LOCATIONS_QUERY>;
 export type TrashQuery = z.infer<typeof TransactionValidation.TRASH_QUERY>;
 export type ImageInput = z.infer<typeof imageInput>;
 export type ReorderImagesInput = z.infer<typeof TransactionValidation.REORDER_IMAGES>;

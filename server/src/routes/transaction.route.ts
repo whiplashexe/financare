@@ -21,6 +21,12 @@ transactionRoute.get(
   asyncHandler(TransactionController.trash),
 );
 
+transactionRoute.get(
+  "/locations",
+  validate({ query: TransactionValidation.LOCATIONS_QUERY }),
+  asyncHandler(TransactionController.locations),
+);
+
 transactionRoute.post(
   "/",
   validate({ body: TransactionValidation.CREATE }),
