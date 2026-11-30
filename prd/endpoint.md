@@ -420,7 +420,7 @@ Request: `{ "count": 2 }` (1–5). Response `200`:
 | `plan_id` | string | No | ID of a recurring/one-time plan |
 | `template_id` | string | No | Write-only. ID of the template this transaction was created from; only used to increment the template's `use_count`. Not stored on the transaction |
 | `images` | array | No | Max 5: `{ public_id, mime_type, size }`. In the response each item is `{ id, url }` |
-| `items` | array | No | Max 100, `INCOME`/`OUTCOME` only (`400` for `TRANSFER`). Each: `{ name (1–150), quantity (> 0, default 1, up to 3 decimals), unit? (≤ 20), total_price (int ≥ 0) }`. The array order is the display order. Informational: does not change `amount` or balances. The response also includes `items_total` (sum of `total_price`) so the client can show the difference from `amount` |
+| `items` | array | No | Max 100, `INCOME`/`OUTCOME` only (`400` for `TRANSFER`). Each: `{ name (1–150), quantity (> 0, default 1, up to 3 decimals), unit? (≤ 20), total_price (int ≥ 0), kind? ("ITEM" default, "TAX", "SERVICE"), rate? }`. `rate` is a percentage (> 0, ≤ 100, up to 2 decimals), required for `TAX` and `SERVICE` and rejected for `ITEM`; the client computes the line's `total_price`. Responses always include `kind` and `rate` (`null` for `ITEM`). The array order is the display order. Informational: does not change `amount` or balances. The response also includes `items_total` (sum of `total_price`) so the client can show the difference from `amount` |
 | `source` | enum | Read-only | `MANUAL` / `AUTO` |
 
 ### GET `/transactions`

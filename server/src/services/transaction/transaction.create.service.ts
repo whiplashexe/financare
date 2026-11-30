@@ -156,6 +156,8 @@ export const createInTx = async (
         quantity: item.quantity,
         unit: item.unit ?? null,
         totalPrice: item.total_price,
+        kind: item.kind,
+        rate: item.rate ?? null,
         position,
       })),
     );

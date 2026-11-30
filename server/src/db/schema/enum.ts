@@ -5,3 +5,9 @@ export const transactionTypeEnum = pgEnum("transaction_type", [
   "OUTCOME",
   "TRANSFER",
 ]);
+
+export const transactionItemKindEnum = pgEnum("transaction_item_kind", [
+  "ITEM",
+  "TAX",
+  "SERVICE",
+]);

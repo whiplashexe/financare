@@ -71,6 +71,8 @@ type ItemRow = {
   quantity: number | null;
   unit: string | null;
   totalPrice: number;
+  kind: "ITEM" | "TAX" | "SERVICE";
+  rate: number | null;
 };
 
 export const toTransactionResponse = (
@@ -99,6 +101,8 @@ export const toTransactionResponse = (
     quantity: item.quantity ?? 1,
     unit: item.unit,
     total_price: item.totalPrice,
+    kind: item.kind,
+    rate: item.rate,
   })),
   items_total: items.reduce((sum, item) => sum + item.totalPrice, 0),
   images,
@@ -153,6 +157,8 @@ export const loadTransactionDetail = async (
       quantity: transactionItems.quantity,
       unit: transactionItems.unit,
       totalPrice: transactionItems.totalPrice,
+      kind: transactionItems.kind,
+      rate: transactionItems.rate,
     })
     .from(transactionItems)
     .where(eq(transactionItems.transactionId, transactionId))

@@ -442,7 +442,7 @@ describe("PATCH /transactions/:id: items", () => {
       })
     ).json();
     expect(replaced.data.transaction.items).toEqual([
-      { name: "C", quantity: 2.5, unit: "kg", total_price: 30 },
+      { name: "C", quantity: 2.5, unit: "kg", total_price: 30, kind: "ITEM", rate: null },
     ]);
     expect(replaced.data.transaction.items_total).toBe(30);
 
@@ -461,6 +461,35 @@ describe("PATCH /transactions/:id: items", () => {
     expect(await balanceOf(user, account.id)).toBe(90_000);
   });
 
+  it("changing a tax rate replaces the lines and updates the amount in one request", async () => {
+    const user = await newUser();
+    const account = await createAccount(user, { initial_balance: 100_000 });
+    const created = await record(user, account.id, {
+      amount: 49_950,
+      items: [
+        { name: "Coffee", total_price: 45_000 },
+        { name: "PPN 11%", total_price: 4_950, kind: "TAX", rate: 11 },
+      ],
+    });
+
+    const res = await patch(user, created.id, {
+      amount: 50_400,
+      items: [
+        { name: "Coffee", total_price: 45_000 },
+        { name: "PPN 12%", total_price: 5_400, kind: "TAX", rate: 12 },
+      ],
+    });
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(json.data.transaction.amount).toBe(50_400);
+    expect(json.data.transaction.items).toEqual([
+      { name: "Coffee", quantity: 1, unit: null, total_price: 45_000, kind: "ITEM", rate: null },
+      { name: "PPN 12%", quantity: 1, unit: null, total_price: 5_400, kind: "TAX", rate: 12 },
+    ]);
+    expect(json.data.balances_after[account.id]).toBe(100_000 - 50_400);
+  });
+
   it("400 for invalid items, and the old items stay", async () => {
     const user = await newUser();
     const account = await createAccount(user);
@@ -472,7 +501,7 @@ describe("PATCH /transactions/:id: items", () => {
     ).toBe(400);
 
     const detail = await (await call("GET", `/transactions/${created.id}`, user)).json();
-    expect(detail.data.items).toEqual([{ name: "Keep", quantity: 1, unit: null, total_price: 1 }]);
+    expect(detail.data.items).toEqual([{ name: "Keep", quantity: 1, unit: null, total_price: 1, kind: "ITEM", rate: null }]);
   });
 });
 

@@ -85,7 +85,7 @@ describe("GET /transactions/:id", () => {
     expect(json.success).toBe(true);
     expect(json.data).toEqual(created);
     expect(json.data.items).toEqual([
-      { name: "Soap", quantity: 1, unit: null, total_price: 5000 },
+      { name: "Soap", quantity: 1, unit: null, total_price: 5000, kind: "ITEM", rate: null },
     ]);
   });
 

@@ -1,0 +1,142 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "37269bf5-0973-48d8-9191-354ea2bdbc54",
+  "prevIds": [
+    "b7ea719e-c7c1-4742-95e2-e62db07a21f7"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "transaction_item_kind"
+      ],
+      "writes": [
+        "s|enum|public.transaction_item_kind",
+        "n|enum|public.transaction_item_kind",
+        "e|enum|public.transaction_item_kind",
+        "n|type|public.transaction_item_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transaction_item",
+        "kind"
+      ],
+      "writes": [
+        "s|col|public.transaction_item.kind",
+        "n|col|public.transaction_item.kind",
+        "e|col|public.transaction_item.kind"
+      ],
+      "reads": [
+        "n|tbl|public.transaction_item",
+        "n|sch|public",
+        "n|enum|public.transaction_item_kind"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transaction_item",
+        "rate"
+      ],
+      "writes": [
+        "s|col|public.transaction_item.rate",
+        "n|col|public.transaction_item.rate",
+        "e|col|public.transaction_item.rate"
+      ],
+      "reads": [
+        "n|tbl|public.transaction_item",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "transaction_item"
+      ],
+      "writes": [
+        "s|ck|public.transaction_item.transaction_item_rate_by_kind",
+        "n|ck|public.transaction_item.transaction_item_rate_by_kind",
+        "e|ck|public.transaction_item.transaction_item_rate_by_kind",
+        "n|con|public.transaction_item.transaction_item_rate_by_kind"
+      ],
+      "reads": [
+        "n|tbl|public.transaction_item",
+        "n|sch|public",
+        "n|col|public.transaction_item.kind",
+        "n|col|public.transaction_item.rate"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "transaction_item_kind",
+        "values": [
+          "ITEM",
+          "TAX",
+          "SERVICE"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transaction_item",
+        "name": "kind",
+        "type": "transaction_item_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'ITEM'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transaction_item",
+        "name": "rate",
+        "type": "numeric(5,2)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transaction_item",
+        "name": "transaction_item_rate_by_kind",
+        "value": "(\"kind\" = 'ITEM' AND \"rate\" IS NULL) OR (\"kind\" <> 'ITEM' AND \"rate\" > 0 AND \"rate\" <= 100)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

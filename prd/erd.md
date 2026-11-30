@@ -177,6 +177,8 @@ erDiagram
         decimal quantity
         string unit
         bigint total_price
+        enum kind
+        decimal rate
         smallint position
     }
 
@@ -482,10 +484,14 @@ Optional line items of a transaction (what was bought, how many, and the price).
 | `quantity`       | numeric(10,3) | N    | `1`      | > 0, ≤ 9,999,999.999       | Fractions allowed (1.5 kg)                                         |
 | `unit`           | varchar(20)   | Y    | null     | ≤ 20 chars                 | Free text: `pcs`, `kg`, `pack`                                     |
 | `total_price`    | bigint        | N    |          | 0 … MAX_AMOUNT             | Integer IDR for the whole line (quantity × unit price). Unit price is derived (`total_price / quantity`), not stored |
+| `kind`           | enum          | N    | `ITEM`   | `ITEM` / `TAX` / `SERVICE` | `TAX` and `SERVICE` mark a tax or service-charge line so the app can recalculate it when editing |
+| `rate`           | numeric(5,2)  | Y    | null     | > 0, ≤ 100, 2 decimals     | Percentage for `TAX` / `SERVICE` (`11` = 11%); required for them, must be null for `ITEM` |
 | `position`       | smallint      | N    |          | 0 … 99                     | Display order; at most 100 items per transaction                   |
 | `created_at`     | timestamptz   | N    | now      |                            |                                                                    |
 
-Items are **descriptive only**. `transaction.amount` stays the single source of truth for balances and reports. The sum of `total_price` may differ from `amount` (tax, service charge, discounts, rounding); the app shows the difference and offers "Use items total as amount", but nothing enforces equality.
+Items are **descriptive only**. `transaction.amount` stays the single source of truth for balances and reports. The sum of `total_price` may differ from `amount` (tax, service charge, discounts, rounding); the mobile form fills the amount from the items total and shows the difference when the user edits it, but nothing enforces equality.
+
+Tax and service charge are stored as item lines with `kind` `TAX` or `SERVICE` and their `rate`. The **client** computes their `total_price` (service from the subtotal of `ITEM` lines, tax from that subtotal plus service) and recomputes it when the user edits the transaction; the server stores the values it receives and does not check the arithmetic. Discounts are not item lines (`total_price` cannot be negative): the user lowers the amount instead.
 
 ### 4.16 `rate_limit`
 
@@ -540,7 +546,7 @@ Each hit is one atomic `INSERT ... ON CONFLICT DO UPDATE`. All time comparisons 
 | `one_time_plan` | `target_amount > 0`; `reminder_offsets <@ {1,3,7,14}`; `cardinality(reminder_offsets) BETWEEN 1 AND 4` |
 | `reminder` | Exactly one of `recurring_plan_id` and `one_time_plan_id` is not null; `attempts BETWEEN 0 AND 5` |
 | `transaction_image` | `position BETWEEN 0 AND 4`; `size BETWEEN 1 AND 5242880` |
-| `transaction_item` | `quantity > 0 AND quantity <= 9999999.999`; `total_price BETWEEN 0 AND 999999999999`; `position BETWEEN 0 AND 99` |
+| `transaction_item` | `quantity > 0 AND quantity <= 9999999.999`; `total_price BETWEEN 0 AND 999999999999`; `position BETWEEN 0 AND 99`; `(kind = 'ITEM' AND rate IS NULL) OR (kind <> 'ITEM' AND rate > 0 AND rate <= 100)` |
 | `transaction_template` | `amount IS NULL OR (amount > 0 AND amount <= 999999999999)` |
 | `transaction_template` | `type <> 'TRANSFER'` ⇒ `to_account_id IS NULL`; `type = 'TRANSFER'` ⇒ `category_id IS NULL`; `account_id <> to_account_id` when both are set |
 | `transaction_template` | `cardinality(tags) <= 10` |

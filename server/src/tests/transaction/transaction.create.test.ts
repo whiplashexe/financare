@@ -182,9 +182,9 @@ describe("POST /transactions: outcome and income", () => {
       items_total: 35_000,
     });
     expect(json.data.transaction.items).toEqual([
-      { name: "Rice", quantity: 2.5, unit: "kg", total_price: 30_000 },
-      { name: "Soap", quantity: 1, unit: null, total_price: 5000 },
-      { name: "Bag", quantity: 1, unit: null, total_price: 0 },
+      { name: "Rice", quantity: 2.5, unit: "kg", total_price: 30_000, kind: "ITEM", rate: null },
+      { name: "Soap", quantity: 1, unit: null, total_price: 5000, kind: "ITEM", rate: null },
+      { name: "Bag", quantity: 1, unit: null, total_price: 0, kind: "ITEM", rate: null },
     ]);
   });
 
@@ -507,6 +507,52 @@ describe("POST /transactions: validation and business rules", () => {
     expect((await send([{ name: "x", unit: "u".repeat(21), total_price: 1 }])).status).toBe(400);
     expect((await send([{ name: "x", total_price: 1, price: 5 }])).status).toBe(400);
     expect((await send([{ name: "x", quantity: 0.001, total_price: 1 }])).status).toBe(201);
+  });
+
+  it("stores tax and service lines with their rate, and they stay informational", async () => {
+    const user = await newUser();
+    const account = await createAccount(user);
+
+    const res = await create(
+      user,
+      outcome(account.id, {
+        amount: 55_440,
+        items: [
+          { name: "Coffee", quantity: 2, total_price: 45_000 },
+          { name: "Service 5%", total_price: 2_250, kind: "SERVICE", rate: 5 },
+          { name: "PB1 10%", total_price: 4_725, kind: "TAX", rate: 10 },
+          { name: "PPN 7.75%", total_price: 3_465, kind: "TAX", rate: 7.75 },
+        ],
+      }),
+    );
+    const json = await res.json();
+
+    expect(res.status).toBe(201);
+    expect(json.data.transaction.amount).toBe(55_440);
+    expect(json.data.transaction.items_total).toBe(55_440);
+    expect(json.data.transaction.items).toEqual([
+      { name: "Coffee", quantity: 2, unit: null, total_price: 45_000, kind: "ITEM", rate: null },
+      { name: "Service 5%", quantity: 1, unit: null, total_price: 2_250, kind: "SERVICE", rate: 5 },
+      { name: "PB1 10%", quantity: 1, unit: null, total_price: 4_725, kind: "TAX", rate: 10 },
+      { name: "PPN 7.75%", quantity: 1, unit: null, total_price: 3_465, kind: "TAX", rate: 7.75 },
+    ]);
+  });
+
+  it("400: invalid tax and service lines", async () => {
+    const user = await newUser();
+    const account = await createAccount(user);
+    const send = (item: Record<string, unknown>) =>
+      create(user, outcome(account.id, { items: [{ name: "Line", total_price: 100, ...item }] }));
+
+    expect((await send({ kind: "TAX" })).status).toBe(400);
+    expect((await send({ kind: "SERVICE" })).status).toBe(400);
+    expect((await send({ rate: 10 })).status).toBe(400);
+    expect((await send({ kind: "ITEM", rate: 10 })).status).toBe(400);
+    expect((await send({ kind: "TAX", rate: 0 })).status).toBe(400);
+    expect((await send({ kind: "TAX", rate: 100.01 })).status).toBe(400);
+    expect((await send({ kind: "TAX", rate: 1.234 })).status).toBe(400);
+    expect((await send({ kind: "DISCOUNT", rate: 10 })).status).toBe(400);
+    expect((await send({ kind: "TAX", rate: 100 })).status).toBe(201);
   });
 
   it("400: fields the client may not set", async () => {

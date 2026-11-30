@@ -43,8 +43,33 @@ const item = z
       .nullable()
       .optional(),
     total_price: z.number().int().min(0).max(MAX_AMOUNT),
+    kind: z.enum(["ITEM", "TAX", "SERVICE"]).default("ITEM"),
+    rate: z
+      .number()
+      .positive()
+      .max(100)
+      .refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-6, {
+        message: "rate allows up to 2 decimals",
+      })
+      .optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((value, ctx) => {
+    if (value.kind === "ITEM" && value.rate !== undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["rate"],
+        message: "only a tax or service line has a rate",
+      });
+    }
+    if (value.kind !== "ITEM" && value.rate === undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["rate"],
+        message: "a tax or service line needs a rate",
+      });
+    }
+  });
 
 export const dayOrInstant = z.union([
   z.iso.date().transform((value) => ({ kind: "date" as const, value })),
