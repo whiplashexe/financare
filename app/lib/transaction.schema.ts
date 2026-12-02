@@ -1,13 +1,15 @@
-import type { TransactionInput } from '@/lib/api/transactions';
+import type { Template, TemplateItem } from '@/lib/api/templates';
+import type { TransactionInput, TransactionItemInput } from '@/lib/api/transactions';
 import z from 'zod';
 
 export type ItemKind = 'ITEM' | 'TAX' | 'SERVICE';
 
-const itemDraft = z.object({
+export const itemDraft = z.object({
   kind: z.enum(['ITEM', 'TAX', 'SERVICE']),
   name: z.string(),
   quantity: z.string(),
   unit: z.string(),
+  unit_price: z.string(),
   total_price: z.string(),
   rate: z.string(),
 });
@@ -31,8 +33,24 @@ const itemSchema = z.object({
     .regex(/^\d+([.,]\d{1,3})?$/, 'up to 3 decimals')
     .refine((value) => Number(value.replace(',', '.')) > 0, 'must be more than 0'),
   unit: z.string().trim().max(20, 'max 20 characters'),
-  total_price: z.string().regex(/^\d*$/, 'number only'),
+  unit_price: z.string().regex(/^\d*$/, 'number only'),
 });
+
+export type ItemValues = z.infer<typeof itemDraft>;
+
+export const checkItems = ({ items, ctx }: { items: ItemValues[]; ctx: z.RefinementCtx }) => {
+  items.forEach((item, index) => {
+    const result = (item.kind === 'ITEM' ? itemSchema : rateLineSchema).safeParse(item);
+    if (result.success) return;
+    for (const issue of result.error.issues) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['items', index, ...issue.path],
+        message: issue.message,
+      });
+    }
+  });
+};
 
 export const transactionSchema = z
   .object({
@@ -43,6 +61,7 @@ export const transactionSchema = z
       .regex(/^\d+$/, 'number only')
       .refine((value) => Number(value) > 0, 'must be more than 0'),
     name: z.string().trim().min(1, 'name required').max(100, 'max 100 characters'),
+    date: z.date(),
     account_id: z.string().min(1, 'choose an account'),
     to_account_id: z.string(),
     admin_fee: z.string().regex(/^\d*$/, 'number only'),
@@ -50,20 +69,15 @@ export const transactionSchema = z
     items: z.array(itemDraft).max(100, 'max 100 items'),
     location: z.string().trim().max(255, 'max 255 characters'),
     note: z.string().trim().max(1000, 'max 1000 characters'),
+    tags: z.array(z.string()),
+    template_id: z.string(),
   })
   .superRefine((values, ctx) => {
+    if (values.date.getTime() > Date.now() + 60_000) {
+      ctx.addIssue({ code: 'custom', path: ['date'], message: 'cannot be in the future' });
+    }
     if (values.type !== 'TRANSFER') {
-      values.items.forEach((item, index) => {
-        const result = (item.kind === 'ITEM' ? itemSchema : rateLineSchema).safeParse(item);
-        if (result.success) return;
-        for (const issue of result.error.issues) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['items', index, ...issue.path],
-            message: issue.message,
-          });
-        }
-      });
+      checkItems({ items: values.items, ctx });
       return;
     }
     if (!values.to_account_id) {
@@ -78,13 +92,77 @@ export const transactionSchema = z
   });
 
 export type TransactionValues = z.infer<typeof transactionSchema>;
-export type ItemValues = TransactionValues['items'][number];
+
+export const toItemInputs = ({ items }: { items: ItemValues[] }): TransactionItemInput[] =>
+  items.map((item) =>
+    item.kind === 'ITEM'
+      ? {
+          name: item.name,
+          quantity: toNumber({ value: item.quantity }),
+          total_price: Number(item.total_price || 0),
+          ...(item.unit ? { unit: item.unit } : {}),
+        }
+      : {
+          name: item.name,
+          quantity: 1,
+          total_price: Number(item.total_price || 0),
+          kind: item.kind,
+          rate: toNumber({ value: item.rate }),
+        }
+  );
+
+export const fromTemplateItems = ({ items }: { items: TemplateItem[] }): ItemValues[] =>
+  items.map((item) => ({
+    kind: item.kind,
+    name: item.name,
+    quantity: String(item.quantity),
+    unit: item.unit ?? '',
+    unit_price: String(Math.round(item.total_price / (item.quantity || 1))),
+    total_price: String(item.total_price),
+    rate: item.rate === null ? '' : String(item.rate),
+  }));
+
+export const emptyTransaction = ({
+  type,
+  accountId,
+}: {
+  type: TransactionValues['type'];
+  accountId: string;
+}): TransactionValues => ({
+  type,
+  amount: '',
+  name: '',
+  date: new Date(),
+  account_id: accountId,
+  to_account_id: '',
+  admin_fee: '',
+  category_id: '',
+  items: [],
+  location: '',
+  note: '',
+  tags: [],
+  template_id: '',
+});
+
+export const templateToValues = ({ template }: { template: Template }): TransactionValues => ({
+  ...emptyTransaction({ type: template.type, accountId: template.account_id ?? '' }),
+  amount: template.amount ? String(template.amount) : '',
+  name: template.transaction_name,
+  to_account_id: template.to_account_id ?? '',
+  category_id: template.category_id ?? '',
+  location: template.location ?? '',
+  note: template.note ?? '',
+  tags: template.tags,
+  items: fromTemplateItems({ items: template.items }),
+  template_id: template.id,
+});
 
 export const emptyItem = (): ItemValues => ({
   kind: 'ITEM',
   name: '',
   quantity: '1',
   unit: '',
+  unit_price: '',
   total_price: '',
   rate: '',
 });
@@ -94,6 +172,7 @@ export const rateLine = ({ kind }: { kind: Exclude<ItemKind, 'ITEM'> }): ItemVal
   name: kind === 'TAX' ? 'Tax' : 'Service charge',
   quantity: '1',
   unit: '',
+  unit_price: '',
   total_price: '',
   rate: kind === 'TAX' ? '11' : '5',
 });
@@ -103,17 +182,24 @@ const rateOf = ({ item }: { item: Pick<ItemValues, 'rate'> }) => {
   return Number.isFinite(rate) && rate > 0 && rate <= 100 ? rate : 0;
 };
 
+export const lineTotal = ({ item }: { item: Pick<ItemValues, 'quantity' | 'unit_price'> }) => {
+  if (!item.unit_price) return '';
+  const quantity = toNumber({ value: item.quantity });
+  if (!Number.isFinite(quantity) || quantity <= 0) return '0';
+  return String(Math.round(quantity * Number(item.unit_price)));
+};
+
 export const applyRates = ({ items }: { items: ItemValues[] }) => {
   const subtotal = items
     .filter((item) => item.kind === 'ITEM')
-    .reduce((sum, item) => sum + Number(item.total_price || 0), 0);
+    .reduce((sum, item) => sum + Number(lineTotal({ item }) || 0), 0);
   const serviceTotal = items
     .filter((item) => item.kind === 'SERVICE')
     .reduce((sum, item) => sum + Math.round((subtotal * rateOf({ item })) / 100), 0);
   const taxBase = subtotal + serviceTotal;
 
   return items.map((item) => {
-    if (item.kind === 'ITEM') return item.total_price;
+    if (item.kind === 'ITEM') return lineTotal({ item });
     const base = item.kind === 'SERVICE' ? subtotal : taxBase;
     return String(Math.round((base * rateOf({ item })) / 100));
   });
@@ -127,7 +213,7 @@ export const toTransactionInput = (values: TransactionValues): TransactionInput 
     type: values.type,
     name: values.name,
     amount: Number(values.amount),
-    date: new Date().toISOString(),
+    date: values.date.toISOString(),
     account_id: values.account_id,
   };
   if (values.type === 'TRANSFER') {
@@ -135,26 +221,11 @@ export const toTransactionInput = (values: TransactionValues): TransactionInput 
     if (values.admin_fee) input.admin_fee = Number(values.admin_fee);
   } else {
     if (values.category_id) input.category_id = values.category_id;
-    if (values.items.length) {
-      input.items = values.items.map((item) =>
-        item.kind === 'ITEM'
-          ? {
-              name: item.name,
-              quantity: toNumber({ value: item.quantity }),
-              total_price: Number(item.total_price || 0),
-              ...(item.unit ? { unit: item.unit } : {}),
-            }
-          : {
-              name: item.name,
-              quantity: 1,
-              total_price: Number(item.total_price || 0),
-              kind: item.kind,
-              rate: toNumber({ value: item.rate }),
-            }
-      );
-    }
+    if (values.items.length) input.items = toItemInputs({ items: values.items });
   }
   if (values.location) input.location = values.location;
   if (values.note) input.note = values.note;
+  if (values.tags.length) input.tags = values.tags;
+  if (values.template_id) input.template_id = values.template_id;
   return input;
 };

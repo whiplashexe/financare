@@ -1,13 +1,16 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { accounts } from "../db/schema/accounts.js";
 import { categories } from "../db/schema/categories.js";
+import { transactionTemplateItems } from "../db/schema/transaction.template.items.js";
 import { transactionTemplates } from "../db/schema/transaction.templates.js";
 import {
   ACCOUNT_MESSAGE,
   TEMPLATE_MESSAGE,
 } from "../constants/response.message.js";
+import type { ItemInput } from "../validations/transaction.validation.js";
 import { ApiError } from "./api.error.util.js";
+import type { SelectExecutor } from "./transaction.util.js";
 
 export type TemplateType = "INCOME" | "OUTCOME" | "TRANSFER";
 
@@ -43,6 +46,79 @@ export type TemplateRow = {
   lastUsedAt: Date | null;
 };
 
+export type TemplateItemRow = {
+  templateId: string;
+  name: string;
+  quantity: number | null;
+  unit: string | null;
+  totalPrice: number;
+  kind: "ITEM" | "TAX" | "SERVICE";
+  rate: number | null;
+};
+
+type WriteExecutor = Pick<typeof db, "insert" | "delete">;
+
+export const loadTemplateItems = async (
+  executor: SelectExecutor,
+  templateIds: string[],
+) => {
+  const grouped = new Map<string, TemplateItemRow[]>();
+  if (templateIds.length === 0) return grouped;
+
+  const rows = await executor
+    .select({
+      templateId: transactionTemplateItems.templateId,
+      name: transactionTemplateItems.name,
+      quantity: transactionTemplateItems.quantity,
+      unit: transactionTemplateItems.unit,
+      totalPrice: transactionTemplateItems.totalPrice,
+      kind: transactionTemplateItems.kind,
+      rate: transactionTemplateItems.rate,
+    })
+    .from(transactionTemplateItems)
+    .where(inArray(transactionTemplateItems.templateId, templateIds))
+    .orderBy(asc(transactionTemplateItems.position));
+
+  for (const row of rows) {
+    const list = grouped.get(row.templateId) ?? [];
+    list.push(row);
+    grouped.set(row.templateId, list);
+  }
+  return grouped;
+};
+
+export const withItems = async (executor: SelectExecutor, rows: TemplateRow[]) => {
+  const items = await loadTemplateItems(
+    executor,
+    rows.map((row) => row.id),
+  );
+  return rows.map((row) => ({ ...row, items: items.get(row.id) ?? [] }));
+};
+
+export const replaceTemplateItems = async (
+  executor: WriteExecutor,
+  templateId: string,
+  items: ItemInput[],
+) => {
+  await executor
+    .delete(transactionTemplateItems)
+    .where(eq(transactionTemplateItems.templateId, templateId));
+  if (items.length === 0) return;
+
+  await executor.insert(transactionTemplateItems).values(
+    items.map((item, position) => ({
+      templateId,
+      name: item.name,
+      quantity: item.quantity,
+      unit: item.unit ?? null,
+      totalPrice: item.total_price,
+      kind: item.kind,
+      rate: item.rate ?? null,
+      position,
+    })),
+  );
+};
+
 export const missingFields = (state: {
   type: TemplateType;
   amount: number | null;
@@ -58,7 +134,9 @@ export const missingFields = (state: {
   return missing;
 };
 
-export const toTemplateResponse = (row: TemplateRow) => ({
+export const toTemplateResponse = (
+  row: TemplateRow & { items: TemplateItemRow[] },
+) => ({
   id: row.id,
   name: row.name,
   type: row.type,
@@ -70,6 +148,14 @@ export const toTemplateResponse = (row: TemplateRow) => ({
   location: row.location,
   note: row.note,
   tags: row.tags,
+  items: row.items.map((item) => ({
+    name: item.name,
+    quantity: item.quantity ?? 1,
+    unit: item.unit,
+    total_price: item.totalPrice,
+    kind: item.kind,
+    rate: item.rate,
+  })),
   use_count: row.useCount,
   last_used_at: row.lastUsedAt ? row.lastUsedAt.toISOString() : null,
   missing: missingFields(row),
@@ -116,6 +202,18 @@ export const assertNameAvailable = async ({
 
 const invalid = (field: string, message: string) =>
   ApiError.badRequest(message, { [field]: [message] });
+
+export const assertItemsAllowed = ({
+  type,
+  count,
+}: {
+  type: TemplateType;
+  count: number;
+}) => {
+  if (type === "TRANSFER" && count > 0) {
+    throw invalid("items", TEMPLATE_MESSAGE.TRANSFER_NO_ITEMS);
+  }
+};
 
 export const validateTemplateState = async ({
   userId,

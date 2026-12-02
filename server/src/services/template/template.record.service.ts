@@ -7,7 +7,11 @@ import {
   findStoredResponse,
   storeResponse,
 } from "../../utils/idempotency.util.js";
-import { missingFields, templateColumns } from "../../utils/template.util.js";
+import {
+  loadTemplateItems,
+  missingFields,
+  templateColumns,
+} from "../../utils/template.util.js";
 import { TransactionValidation } from "../../validations/transaction.validation.js";
 import { RecordTemplateInput } from "../../validations/template.validation.js";
 import { createInTx } from "../transaction/transaction.create.service.js";
@@ -42,6 +46,8 @@ export const recordTemplate = async ({
       );
     if (!template) throw ApiError.notFound(TEMPLATE_MESSAGE.NOT_FOUND);
 
+    const items = (await loadTemplateItems(tx, [templateId])).get(templateId) ?? [];
+
     const amount = overrides.amount ?? template.amount;
     const accountId = overrides.account_id ?? template.accountId;
     const toAccountId =
@@ -74,6 +80,16 @@ export const recordTemplate = async ({
         overrides.location !== undefined ? overrides.location : template.location,
       note: overrides.note !== undefined ? overrides.note : template.note,
       tags: overrides.tags ?? template.tags,
+      items: items.length
+        ? items.map((item) => ({
+            name: item.name,
+            quantity: item.quantity ?? 1,
+            ...(item.unit ? { unit: item.unit } : {}),
+            total_price: item.totalPrice,
+            kind: item.kind,
+            ...(item.rate !== null ? { rate: item.rate } : {}),
+          }))
+        : undefined,
       template_id: templateId,
     });
     if (!parsed.success) throw parsed.error;

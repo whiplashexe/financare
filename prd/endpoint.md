@@ -570,6 +570,7 @@ Reusable presets for recording transactions quickly. A template stores transacti
 | `location` | string? | No | |
 | `note` | string? | No | Max 1,000 characters |
 | `tags` | string[] | No | Max 10 |
+| `items` | object[] | No | Same shape and rules as transaction items (`name`, `quantity`, `unit`, `total_price`, `kind`, `rate`), max 100, kept in order. Not allowed on transfers. Responses always include the array (empty when none) |
 | `use_count` | int | Read-only | Times a transaction was created from this template |
 | `last_used_at` | datetime? | Read-only | |
 | `missing` | string[] | Read-only | Fields still needed before a transaction can be recorded, e.g. `["amount", "account_id"]` |
@@ -601,16 +602,17 @@ Request, from an existing transaction:
 { "name": "Monthly groceries", "source_transaction_id": "TRANS001" }
 ```
 
-- With `source_transaction_id`, the server copies `type`, `name` (as `transaction_name`), `amount`, `account_id`, `to_account_id`, `category_id`, `location`, `note`, and `tags`. **Images are not copied**, and a transfer's admin fee is not copied. Any field sent in the same request overrides the copied value.
+- With `source_transaction_id`, the server copies `type`, `name` (as `transaction_name`), `amount`, `account_id`, `to_account_id`, `category_id`, `location`, `note`, `tags`, and `items`. **Images are not copied**, and a transfer's admin fee is not copied. Any field sent in the same request overrides the copied value.
 - The source transaction must belong to the user and not be in the trash (else `404`).
-- Without `source_transaction_id`, `type` and `transaction_name` are required (`400` with `errors`). `name` is 1 to 50 characters (trimmed). A copied account that has been archived since is left empty instead of failing, so the template reports it in `missing`; an archived account sent explicitly in the request returns `422`. Items are not copied either.
+- Without `source_transaction_id`, `type` and `transaction_name` are required (`400` with `errors`). `name` is 1 to 50 characters (trimmed). A copied account that has been archived since is left empty instead of failing, so the template reports it in `missing`; an archived account sent explicitly in the request returns `422`. Sending `items` (even `[]`) replaces the copied items.
+- A transfer template cannot have items (`400` with `errors.items`), including one whose type comes from a transfer source.
 - `use_count`, `last_used_at`, `missing`, `id`, and any unknown field are rejected with `400`.
 - A transfer cannot have a category, a non-transfer cannot have `to_account_id`, and the two accounts must differ (`400` with the field in `errors`).
 - Response `201`: template object. Errors: `400` (invalid fields), `404` (unknown or foreign account, category, or source transaction), `409` (name already used, ignoring case), `422` (inactive account, category type mismatch).
 
 ### PATCH `/templates/:id`
 
-All fields optional, at least one. Send `"amount": null` to make the amount ask-every-time; `account_id`, `to_account_id`, `category_id`, `location`, and `note` can be cleared with `null`, and `tags: []` clears the tags. The result is validated as a whole: changing `type` needs the other fields to agree, so the client sends `to_account_id: null` when leaving `TRANSFER` and `category_id: null` when entering it. `use_count`, `last_used_at`, and `missing` cannot be sent. Renaming to another template's name returns `409`; changing only the letter case of its own name is fine. Response `200` with the template object. Errors: `400`, `404`, `409`, `422`.
+All fields optional, at least one. Send `"amount": null` to make the amount ask-every-time; `account_id`, `to_account_id`, `category_id`, `location`, and `note` can be cleared with `null`, and `tags: []` clears the tags. `items` replaces the whole item list (`items: []` clears it); leaving it out keeps the current items. The result is validated as a whole: changing `type` needs the other fields to agree, so the client sends `to_account_id: null` when leaving `TRANSFER`, and `category_id: null` plus `items: []` when entering it (a transfer with items returns `400`). `use_count`, `last_used_at`, and `missing` cannot be sent. Renaming to another template's name returns `409`; changing only the letter case of its own name is fine. Response `200` with the template object. Errors: `400`, `404`, `409`, `422`.
 
 ### DELETE `/templates/:id`
 
@@ -632,7 +634,7 @@ Request (all optional overrides):
 }
 ```
 
-- The body may be empty or omitted. Overridable: `name`, `amount`, `date` (defaults to now, not in the future), `account_id`, `to_account_id`, `category_id` (`null` removes the template's category), `location`, `note`, `tags`. Anything else (`type`, `items`, `admin_fee`, `template_id`, ...) returns `400`; the type always comes from the template and no admin fee is recorded. Images can be added afterwards through the transaction image endpoints.
+- The body may be empty or omitted. Overridable: `name`, `amount`, `date` (defaults to now, not in the future), `account_id`, `to_account_id`, `category_id` (`null` removes the template's category), `location`, `note`, `tags`. Anything else (`type`, `items`, `admin_fee`, `template_id`, ...) returns `400`; the type always comes from the template and no admin fee is recorded. The template's items are copied into the transaction in the same order. Images can be added afterwards through the transaction image endpoints.
 - If the template and the overrides together still lack a required value (`amount`, `account_id`, or `to_account_id` for transfers), the response is `422 BUSINESS_RULE` with `data.missing` listing the fields. The app then opens the form prefilled and asks the user to complete it.
 - The transaction goes through exactly the same validation and balance logic as `POST /transactions` (including the `NEGATIVE_BALANCE` warning).
 - On success, `use_count` is incremented and `last_used_at` is set, in the same database transaction.

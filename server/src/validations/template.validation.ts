@@ -1,5 +1,5 @@
 import z from "zod";
-import { MAX_AMOUNT, id, instant, tags } from "./transaction.validation.js";
+import { MAX_AMOUNT, id, instant, item, tags } from "./transaction.validation.js";
 
 const type = z.enum(["INCOME", "OUTCOME", "TRANSFER"]);
 const templateName = z.string().trim().min(1, "name is required").max(50);
@@ -28,6 +28,7 @@ export class TemplateValidation {
       location: location.nullable().optional(),
       note: note.nullable().optional(),
       tags: tags.optional(),
+      items: z.array(item).max(100).optional(),
     })
     .strict()
     .superRefine((value, ctx) => {
@@ -60,6 +61,7 @@ export class TemplateValidation {
       location: location.nullable().optional(),
       note: note.nullable().optional(),
       tags: tags.optional(),
+      items: z.array(item).max(100).optional(),
     })
     .strict()
     .refine(atLeastOneField, { message: "at least one field is required" });

@@ -11,6 +11,8 @@ import {
   Home,
   Login,
   Logout,
+  Pen,
+  Plus,
   Profile,
   SignIn,
   SmartPhone01FreeIcons,
@@ -19,6 +21,7 @@ import {
 } from '@hugeicons/core-free-icons';
 
 export const ICONS = {
+  Name: Pen,
   Login: Login,
   Register: SignIn,
   Logout: Logout,
@@ -33,6 +36,7 @@ export const ICONS = {
   Add: Add,
   Transaction: TransactionIcon,
   Plan: Calendar,
+  Plus: Plus,
   Statistic: Activity,
   Bank: BankIcon,
   Ewallet: SmartPhone01FreeIcons,

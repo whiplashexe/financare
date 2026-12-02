@@ -40,6 +40,8 @@ export type TransactionInput = {
   location?: string;
   note?: string;
   items?: TransactionItemInput[];
+  tags?: string[];
+  template_id?: string;
 };
 
 export type TransactionWarning = {

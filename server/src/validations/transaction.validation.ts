@@ -31,7 +31,7 @@ export const imageInput = z
   })
   .strict();
 
-const item = z
+export const item = z
   .object({
     name: z.string().trim().min(1, "item name is required").max(150),
     quantity: quantity.default(1),
@@ -70,6 +70,8 @@ const item = z
       });
     }
   });
+
+export type ItemInput = z.infer<typeof item>;
 
 export const dayOrInstant = z.union([
   z.iso.date().transform((value) => ({ kind: "date" as const, value })),

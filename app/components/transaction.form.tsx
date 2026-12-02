@@ -1,17 +1,24 @@
 import { AmountInput } from '@/components/amount.input';
+import { ChipGroup } from '@/components/chip.group';
+import { DateTimeField } from '@/components/date.time.field';
 import { FormField } from '@/components/form.field';
 import { LocationField } from '@/components/location.field';
+import { TemplateChips } from '@/components/template.chips';
 import { TransactionItems } from '@/components/transaction.items';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
+import { HugeIcon } from '@/components/ui/hugeicon';
 import { Text } from '@/components/ui/text';
+import { ICONS } from '@/constants/icon.constant';
 import type { Account } from '@/lib/api/accounts';
 import type { Category } from '@/lib/api/categories';
 import { applyApiError } from '@/lib/api/form.errors';
+import type { Template } from '@/lib/api/templates';
 import type { TransactionInput, TransactionType } from '@/lib/api/transactions';
 import { formatMoney } from '@/lib/format';
 import {
+  emptyTransaction,
   itemsTotal,
+  templateToValues,
   toTransactionInput,
   transactionSchema,
   type TransactionValues,
@@ -19,7 +26,7 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { View } from 'react-native';
+import { Alert, View } from 'react-native';
 
 const TYPES: { value: TransactionType; label: string }[] = [
   { value: 'OUTCOME', label: 'Outcome' },
@@ -33,44 +40,14 @@ const AMOUNT_LABEL: Record<TransactionType, string> = {
   TRANSFER: 'Amount to transfer',
 };
 
-type ChipOption = { value: string; label: string };
-
-type ChipGroupProps = {
-  label: string;
-  options: ChipOption[];
-  value: string;
-  onChange: (value: string) => void;
-  error?: string;
-  allowClear?: boolean;
-};
-
-const ChipGroup = ({ label, options, value, onChange, error, allowClear }: ChipGroupProps) => (
-  <View className="gap-1.5">
-    <Label>{label}</Label>
-    <View className="flex-row flex-wrap gap-2">
-      {options.map((option) => {
-        const selected = option.value === value;
-        return (
-          <Button
-            key={option.value}
-            size="sm"
-            variant={selected ? 'default' : 'outline'}
-            onPress={() => onChange(selected && allowClear ? '' : option.value)}>
-            <Text>{option.label}</Text>
-          </Button>
-        );
-      })}
-    </View>
-    {error ? <Text className="text-sm text-destructive">{error}</Text> : null}
-  </View>
-);
-
 type Props = {
   accounts: Account[];
   categories: Category[];
   initialType?: TransactionType;
   submitLabel: string;
   onSubmit: (input: TransactionInput) => Promise<unknown>;
+  templates?: Template[];
+  onRecordTemplate?: (template: Template) => Promise<'done' | 'incomplete'>;
 };
 
 export const TransactionForm = ({
@@ -79,6 +56,8 @@ export const TransactionForm = ({
   initialType = 'OUTCOME',
   submitLabel,
   onSubmit,
+  templates,
+  onRecordTemplate,
 }: Props) => {
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -87,28 +66,19 @@ export const TransactionForm = ({
     handleSubmit,
     setError,
     setValue,
+    reset,
     watch,
     formState: { isSubmitting },
   } = useForm<TransactionValues>({
     resolver: zodResolver(transactionSchema),
-    defaultValues: {
-      type: initialType,
-      amount: '',
-      name: '',
-      account_id: accounts[0]?.id ?? '',
-      to_account_id: '',
-      admin_fee: '',
-      category_id: '',
-      items: [],
-      location: '',
-      note: '',
-    },
+    defaultValues: emptyTransaction({ type: initialType, accountId: accounts[0]?.id ?? '' }),
   });
 
   const type = watch('type');
   const accountId = watch('account_id');
   const isTransfer = type === 'TRANSFER';
   const amount = watch('amount');
+  const templateId = watch('template_id');
   const items = useWatch({ control, name: 'items' });
   const total = itemsTotal({ items });
   const hasItems = !isTransfer && items.length > 0 && total > 0;
@@ -122,6 +92,37 @@ export const TransactionForm = ({
   const categoryOptions = categories
     .filter((category) => category.type === type)
     .map((category) => ({ value: category.id, label: category.name }));
+
+  const applyTemplate = (template: Template) => {
+    setFormError(null);
+    reset(templateToValues({ template }));
+  };
+
+  const selectTemplate = (template: Template) => {
+    if (template.id === templateId) {
+      reset(emptyTransaction({ type, accountId: accounts[0]?.id ?? '' }));
+      return;
+    }
+    if (template.missing.length || !onRecordTemplate) {
+      applyTemplate(template);
+      return;
+    }
+    Alert.alert(
+      template.name,
+      `Record "${template.transaction_name}" for ${formatMoney({ amount: template.amount ?? 0, hidden: false })} now?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Edit first', onPress: () => applyTemplate(template) },
+        {
+          text: 'Record now',
+          onPress: async () => {
+            const result = await onRecordTemplate(template);
+            if (result === 'incomplete') applyTemplate(template);
+          },
+        },
+      ]
+    );
+  };
 
   const submit = handleSubmit(async (values) => {
     setFormError(null);
@@ -140,6 +141,7 @@ export const TransactionForm = ({
         applyApiError(e, setError, [
           'amount',
           'name',
+          'date',
           'account_id',
           'to_account_id',
           'admin_fee',
@@ -153,7 +155,10 @@ export const TransactionForm = ({
   });
 
   return (
-    <View className="gap-4">
+    <View className="gap-10">
+      {templates ? (
+        <TemplateChips templates={templates} selectedId={templateId} onSelect={selectTemplate} />
+      ) : null}
       <Controller
         control={control}
         name="type"
@@ -183,11 +188,13 @@ export const TransactionForm = ({
         </Text>
       ) : null}
       <FormField
+        icon={ICONS.Name}
         control={control}
         name="name"
         label="Name"
         placeholder={isTransfer ? 'Top up wallet' : 'Lunch'}
       />
+      <DateTimeField control={control} name="date" label="Date" />
       <Controller
         control={control}
         name="account_id"

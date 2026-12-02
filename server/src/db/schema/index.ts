@@ -15,3 +15,5 @@ export * from "./reminders.js";
 export * from "./idempotency.keys.js";
 export * from "./transaction.templates.js";
 export * from "./rate.limits.js";
+export * from "./transaction.template.items.js";
+export * from "./transaction.template.items.js";

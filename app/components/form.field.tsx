@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icon.constant';
+import { IconSvgElement } from '@hugeicons/react-native';
 import { useState } from 'react';
 import { Control, Controller, FieldValues, Path } from 'react-hook-form';
 import { TextInputProps, View } from 'react-native';
@@ -12,6 +13,7 @@ type Props<T extends FieldValues> = Omit<TextInputProps, 'value' | 'onChangeText
   control: Control<T>;
   name: Path<T>;
   label: string;
+  icon?: IconSvgElement;
   isPassword?: boolean;
 };
 
@@ -19,6 +21,7 @@ export const FormField = <T extends FieldValues>({
   control,
   name,
   label,
+  icon,
   isPassword,
   ...inputProps
 }: Props<T>) => {
@@ -28,7 +31,7 @@ export const FormField = <T extends FieldValues>({
       control={control}
       name={name}
       render={({ field, fieldState }) => (
-        <View className="gap-1.5">
+        <View className="gap-3">
           <Label nativeID={name}>{label}</Label>
           <View className="flex-row gap-2">
             <Input
@@ -36,7 +39,7 @@ export const FormField = <T extends FieldValues>({
               onChangeText={field.onChange}
               onBlur={field.onBlur}
               aria-invalid={!!fieldState.error}
-              className="font-grotesk flex-1"
+              className="flex-1 font-grotesk"
               secureTextEntry={isPassword && hidePassword}
               {...inputProps}
             />

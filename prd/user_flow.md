@@ -350,7 +350,7 @@ Idempotency-Key: 6c1b...
 | More than 100 items, or items on a transfer | `422 BUSINESS_RULE` / `400 VALIDATION_ERROR` |
 | Items total differs from the amount | Allowed. The form shows "Items total Rp452.000, amount Rp450.000" with a button "Use items total as amount". Balances always use `amount` |
 
-**Items (line items).** The user may list what was bought: name, quantity (decimals allowed, for example 1.5 kg), optional unit, and the price of the whole line. Items are optional and descriptive: on the server they never change balances, reports, or the amount. As a convenience, the mobile form fills the amount with the items total whenever an item's price is added, changed, or removed (a total of 0 leaves it alone); the user can still edit the amount afterwards, and the next price change recalculates it. Under the amount the form shows "Updated from items", or the items total and the difference when the two disagree. Editing a transaction replaces the item list as a whole. Items are shown on the transaction detail, searched by `q`, and are not copied into templates in the MVP. *Post-MVP:* scanning a receipt photo with computer vision will pre-fill this list for the user to review; the same item rows are used, so no data change is needed beyond a scan job record.
+**Items (line items).** The user may list what was bought: name, quantity (decimals allowed, for example 1.5 kg), optional unit, and the price of the whole line. Items are optional and descriptive: on the server they never change balances, reports, or the amount. As a convenience, the mobile form fills the amount with the items total whenever an item's price is added, changed, or removed (a total of 0 leaves it alone); the user can still edit the amount afterwards, and the next price change recalculates it. Under the amount the form shows "Updated from items", or the items total and the difference when the two disagree. Editing a transaction replaces the item list as a whole. Items are shown on the transaction detail, searched by `q`, and are copied into and out of templates (see 5.6). *Post-MVP:* scanning a receipt photo with computer vision will pre-fill this list for the user to review; the same item rows are used, so no data change is needed beyond a scan job record.
 
 ### 5.2 Transfer between accounts
 
@@ -429,7 +429,7 @@ flowchart LR
 
 ### 5.6 Transaction templates
 
-Templates let the user save a transaction once and reuse it, so they do not retype the same data. A template stores type, name, amount (optional), account, category, location, note, and tags. **Receipt images are never copied.**
+Templates let the user save a transaction once and reuse it, so they do not retype the same data. A template stores type, name, amount (optional), account, category, location, note, tags, and items (not for transfers). **Receipt images are never copied.**
 
 **Creating a template**
 
@@ -474,7 +474,7 @@ POST /api/v1/templates
 **Using a template**
 
 1. On the "+ Transaction" screen, a row of templates is shown, most used first.
-2. Tap a template: the form is prefilled (type, name, account, category, location, note, tags). The date is today.
+2. Tap a template: the form is prefilled (type, name, account, category, location, note, tags, items). When the template has items, the amount follows their total as usual. The date is today.
 3. If the amount is empty, the user enters it. If the account was cleared, the user picks one.
 4. Save. When nothing is missing, the whole flow is two taps; the "Record now" action on a template calls the one-tap endpoint.
 
@@ -880,6 +880,6 @@ The complete list of endpoints, fields, validation rules, and error codes is in 
 | 12  | Templates in MVP                           | Yes, included in the MVP                                                                                            |
 | 13  | Transaction line items                     | In the MVP as an optional manual list (max 100). Descriptive only; `amount` stays authoritative                     |
 | 14  | Receipt scanning (computer vision)         | Post-MVP. Will pre-fill items for review; the data model already supports it                                        |
-| 15  | Items in templates                         | Not copied in the MVP                                                                                               |
+| 15  | Items in templates                         | Supported (not for transfers); copied when recording and when saving a transaction as a template                    |
 
 Still open (technical): scheduler hosting, database, repo structure, and Expo vs. bare React Native.

@@ -151,6 +151,7 @@ export const TEMPLATE_MESSAGE = {
   ONLY_TRANSFER_DESTINATION:
     "Only a transfer has a destination account; send to_account_id: null",
   SAME_ACCOUNT: "Source and destination must differ",
+  TRANSFER_NO_ITEMS: "A transfer has no items; send items: []",
 } as const;
 
 export const PLAN_MESSAGE = {

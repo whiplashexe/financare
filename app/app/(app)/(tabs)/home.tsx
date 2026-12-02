@@ -64,15 +64,15 @@ const HomeScreen = () => {
               <Text className="font-grotesk-bold text-3xl">
                 {formatMoney({ amount: accounts.data?.total_balance ?? 0, hidden })}
               </Text>
-              <View className="mt-3 flex-1 flex-row gap-2">
-                <Link asChild href={'/(app)/new-transaction'}>
-                  <Button>
-                    <HugeIcon icon={ICONS.Transaction} />
-                    <Text>New Transactions</Text>
+              <View className="mt-3 flex-row gap-2">
+                <Link asChild href="/new-transaction">
+                  <Button className="flex-1">
+                    <HugeIcon icon={ICONS.Plus} />
+                    <Text>Transaction</Text>
                   </Button>
                 </Link>
-                <Link asChild href={'/transactions'}>
-                  <Button variant="secondary">
+                <Link asChild href={{ pathname: '/new-transaction', params: { type: 'TRANSFER' } }}>
+                  <Button variant="secondary" className="flex-1">
                     <HugeIcon icon={ICONS.Transfer} />
                     <Text>Transfers</Text>
                   </Button>

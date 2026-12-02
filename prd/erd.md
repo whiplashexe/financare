@@ -28,6 +28,7 @@ erDiagram
     ACCOUNT |o--o{ TRANSACTION_TEMPLATE : "default account"
     ACCOUNT |o--o{ TRANSACTION_TEMPLATE : "default transfer destination"
     CATEGORY |o--o{ TRANSACTION_TEMPLATE : "default category"
+    TRANSACTION_TEMPLATE ||--o{ TRANSACTION_TEMPLATE_ITEM : "lists default items"
 
     ACCOUNT ||--o{ RECURRING_PLAN : "used by"
     CATEGORY |o--o{ RECURRING_PLAN : classifies
@@ -53,6 +54,7 @@ Every primary key is a human-readable string made of an entity prefix and a zero
 | Transaction         | `TRANS` | `TRANS001` |
 | TransactionImage    | `IMG`   | `IMG001`   |
 | TransactionItem     | `ITM`   | `ITM001`   |
+| TemplateItem        | `TPI`   | `TPI001`   |
 | RecurringPlan       | `RPLAN` | `RPLAN001` |
 | PlanOccurrence      | `OCC`   | `OCC001`   |
 | OneTimePlan         | `OPLAN` | `OPLAN001` |
@@ -249,6 +251,18 @@ erDiagram
         text_array tags
         int use_count
         timestamptz last_used_at
+    }
+
+    TRANSACTION_TEMPLATE_ITEM {
+        string id PK
+        string template_id FK
+        string name
+        decimal quantity
+        string unit
+        bigint total_price
+        enum kind
+        decimal rate
+        smallint position
     }
 
     IDEMPOTENCY_KEY {
@@ -493,6 +507,10 @@ Items are **descriptive only**. `transaction.amount` stays the single source of 
 
 Tax and service charge are stored as item lines with `kind` `TAX` or `SERVICE` and their `rate`. The **client** computes their `total_price` (service from the subtotal of `ITEM` lines, tax from that subtotal plus service) and recomputes it when the user edits the transaction; the server stores the values it receives and does not check the arithmetic. Discounts are not item lines (`total_price` cannot be negative): the user lowers the amount instead.
 
+### 4.15a `transaction_template_item`
+
+Default line items of a template. Same columns and rules as `transaction_item`, except `id` uses the `TPI` prefix and the parent is the template: `template_id` varchar(20), FK → `transaction_template.id`, `ON DELETE CASCADE`. At most 100 per template, never on a `TRANSFER` template. Recording from a template (or creating a transaction with the form prefilled from it) copies these rows into `transaction_item`; creating a template from a transaction copies that transaction's items here. Editing the template replaces the list as a whole.
+
 ### 4.16 `rate_limit`
 
 Fixed-window counters for rate limiting. Infrastructure table: it has no prefixed ID, no foreign keys, and is not part of the entity diagram. Stored in Postgres because in-process counters do not work on serverless instances.
@@ -527,6 +545,7 @@ Each hit is one atomic `INSERT ... ON CONFLICT DO UPDATE`. All time comparisons 
 | User → TransactionTemplate                                              | 1 : N            |                                                                                        |
 | Account → TransactionTemplate (`account_id`, `to_account_id`)           | 1 : N (optional) | Cleared (set to null) when the account is archived or deleted                          |
 | Category → TransactionTemplate                                          | 1 : N (optional) | Re-pointed or cleared when the category is deleted                                     |
+| TransactionTemplate → TransactionTemplateItem                           | 1 : N            | Optional, maximum 100 per template. Never for `TRANSFER`. Removed with the template    |
 
 ## 6. Constraints
 
@@ -546,6 +565,7 @@ Each hit is one atomic `INSERT ... ON CONFLICT DO UPDATE`. All time comparisons 
 | `one_time_plan` | `target_amount > 0`; `reminder_offsets <@ {1,3,7,14}`; `cardinality(reminder_offsets) BETWEEN 1 AND 4` |
 | `reminder` | Exactly one of `recurring_plan_id` and `one_time_plan_id` is not null; `attempts BETWEEN 0 AND 5` |
 | `transaction_image` | `position BETWEEN 0 AND 4`; `size BETWEEN 1 AND 5242880` |
+| `transaction_template_item` | Same checks as `transaction_item` |
 | `transaction_item` | `quantity > 0 AND quantity <= 9999999.999`; `total_price BETWEEN 0 AND 999999999999`; `position BETWEEN 0 AND 99`; `(kind = 'ITEM' AND rate IS NULL) OR (kind <> 'ITEM' AND rate > 0 AND rate <= 100)` |
 | `transaction_template` | `amount IS NULL OR (amount > 0 AND amount <= 999999999999)` |
 | `transaction_template` | `type <> 'TRANSFER'` ⇒ `to_account_id IS NULL`; `type = 'TRANSFER'` ⇒ `category_id IS NULL`; `account_id <> to_account_id` when both are set |
@@ -633,7 +653,7 @@ GROUP BY a.id;
 | Delete category           | Transactions and templates are re-pointed to the fallback category in the same database transaction, then the category row is deleted                                                                     |
 | Delete user               | All user-owned rows removed (`ON DELETE CASCADE` from `user`), then Cloudinary folder `financare/<user_id>/` is deleted by a background job                                                               |
 | Archive or delete account | Templates that use it get `account_id` / `to_account_id` set to null (done in the same database transaction as the archive; the delete path uses `ON DELETE SET NULL`). Unarchiving does not restore them |
-| Delete template           | Row removed. Transactions created from it are unaffected                                                                                                                                                  |
+| Delete template           | Row and its template items removed. Transactions created from it are unaffected                                                                                                                                                |
 | Expired tokens            | `refresh_token`, `password_reset_token`, `idempotency_key`, and `rate_limit` rows are purged by a daily job                                                                                                             |
 
 ## 10. Changes Compared with the Main PRD Model
@@ -652,3 +672,4 @@ GROUP BY a.id;
 | `RecurringPlan.offset_pengingat` → `reminder_offsets` (array); `OneTimePlan` likewise | A plan may have several reminder offsets                                  |
 | New `TransactionTemplate`                                                             | Reusable transaction presets (no images, optional amount)                 |
 | New `TransactionItem`                                                                 | Purchased line items; groundwork for receipt scanning (post-MVP)          |
+| New `TransactionTemplateItem`                                                         | Templates can carry default line items, including tax and service lines   |

@@ -111,6 +111,7 @@ describe("POST /templates: from scratch", () => {
       location: "Canteen",
       note: "weekday",
       tags: ["work", "food"],
+      items: [],
       use_count: 0,
       last_used_at: null,
       missing: [],
@@ -228,7 +229,6 @@ describe("POST /templates: from scratch", () => {
       { missing: [] },
       { id: "TPL001" },
       { user_id: "USR001" },
-      { items: [] },
       { images: [] },
     ]) {
       expect((await create(extra)).status).toBe(400);
@@ -330,6 +330,16 @@ describe("POST /templates: from an existing transaction", () => {
       location: "Indomaret",
       note: "Soap, rice",
       tags: ["monthly"],
+      items: [
+        {
+          name: "Rice",
+          quantity: 1,
+          unit: null,
+          total_price: 100_000,
+          kind: "ITEM",
+          rate: null,
+        },
+      ],
       use_count: 0,
       last_used_at: null,
       missing: [],

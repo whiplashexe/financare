@@ -1,4 +1,5 @@
-import { findOwnedTemplate } from "../../utils/template.util.js";
+import { db } from "../../db/index.js";
+import { findOwnedTemplate, withItems } from "../../utils/template.util.js";
 
 export const getTemplate = async ({
   userId,
@@ -6,4 +7,8 @@ export const getTemplate = async ({
 }: {
   userId: string;
   templateId: string;
-}) => findOwnedTemplate(userId, templateId);
+}) => {
+  const row = await findOwnedTemplate(userId, templateId);
+  const [full] = await withItems(db, [row]);
+  return full!;
+};

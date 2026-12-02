@@ -1,0 +1,399 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "507023ce-8697-4a5d-ad3d-806c69bd8776",
+  "prevIds": [
+    "37269bf5-0973-48d8-9191-354ea2bdbc54"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_sequence",
+      "statementTarget": [
+        "sequence",
+        "public",
+        "transaction_template_item_id_seq"
+      ],
+      "writes": [
+        "s|seq|public.transaction_template_item_id_seq",
+        "n|seq|public.transaction_template_item_id_seq",
+        "e|seq|public.transaction_template_item_id_seq",
+        "n|rel|public.transaction_template_item_id_seq"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "transaction_template_item"
+      ],
+      "writes": [
+        "s|tbl|public.transaction_template_item",
+        "n|tbl|public.transaction_template_item",
+        "e|tbl|public.transaction_template_item",
+        "n|rel|public.transaction_template_item",
+        "n|type|public.transaction_template_item",
+        "n|rel|public.transaction_template_item_pkey",
+        "n|rel|public.transaction_template_item_position_unique"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.transaction_item_kind"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "transaction_template_item",
+        "transaction_template_item_template_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.transaction_template_item_template_id_idx",
+        "n|idx|public.transaction_template_item_template_id_idx",
+        "e|idx|public.transaction_template_item_template_id_idx",
+        "n|rel|public.transaction_template_item_template_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.transaction_template_item",
+        "n|sch|public",
+        "n|col|public.transaction_template_item.template_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "transaction_template_item"
+      ],
+      "writes": [
+        "s|fk|public.transaction_template_item.transaction_template_item_qsZ1Am7RuUas_fkey",
+        "n|fk|public.transaction_template_item.transaction_template_item_qsZ1Am7RuUas_fkey",
+        "e|fk|public.transaction_template_item.transaction_template_item_qsZ1Am7RuUas_fkey",
+        "n|con|public.transaction_template_item.transaction_template_item_qsZ1Am7RuUas_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.transaction_template_item",
+        "n|sch|public",
+        "n|tbl|public.transaction_template",
+        "n|sch|public",
+        "n|col|public.transaction_template_item.template_id",
+        "n|col|public.transaction_template.id",
+        "e|uniqueness|public.transaction_template.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "transaction_template_item",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transaction_template_item",
+        "name": "id",
+        "type": "varchar(20)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "prefixed_id('TPI', nextval('transaction_template_item_id_seq'))",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transaction_template_item",
+        "name": "template_id",
+        "type": "varchar(20)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transaction_template_item",
+        "name": "name",
+        "type": "varchar(150)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transaction_template_item",
+        "name": "quantity",
+        "type": "numeric(10,3)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transaction_template_item",
+        "name": "unit",
+        "type": "varchar(20)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transaction_template_item",
+        "name": "total_price",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transaction_template_item",
+        "name": "kind",
+        "type": "transaction_item_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'ITEM'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transaction_template_item",
+        "name": "rate",
+        "type": "numeric(5,2)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transaction_template_item",
+        "name": "position",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transaction_template_item",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transaction_template_item",
+        "name": "transaction_template_item_template_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "template_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transaction_template_item",
+        "name": "transaction_template_item_qsZ1Am7RuUas_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "template_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "transaction_template",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transaction_template_item",
+        "name": "transaction_template_item_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transaction_template_item",
+        "name": "transaction_template_item_position_unique",
+        "nameExplicit": true,
+        "columns": [
+          "template_id",
+          "position"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transaction_template_item",
+        "name": "transaction_template_item_id_format",
+        "value": "\"id\" ~ '^TPI[0-9]{3,}$'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transaction_template_item",
+        "name": "transaction_template_item_quantity_range",
+        "value": "\"quantity\" > 0 AND \"quantity\" <= 9999999.999",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transaction_template_item",
+        "name": "transaction_template_item_total_price_range",
+        "value": "\"total_price\" BETWEEN 0 AND 999999999999",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transaction_template_item",
+        "name": "transaction_template_item_rate_by_kind",
+        "value": "(\"kind\" = 'ITEM' AND \"rate\" IS NULL) OR (\"kind\" <> 'ITEM' AND \"rate\" > 0 AND \"rate\" <= 100)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transaction_template_item",
+        "name": "transaction_template_item_position_range",
+        "value": "\"position\" BETWEEN 0 AND 99",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "transaction_template_item_id_seq",
+        "incrementBy": "1",
+        "minValue": "1",
+        "maxValue": "9223372036854775807",
+        "startWith": "1",
+        "cacheSize": 1,
+        "cycle": false,
+        "entityType": "sequences"
+      }
+    }
+  ]
+}

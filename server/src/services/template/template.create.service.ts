@@ -1,17 +1,22 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { accounts } from "../../db/schema/accounts.js";
+import { transactionItems } from "../../db/schema/transaction.items.js";
 import { transactionTemplates } from "../../db/schema/transaction.templates.js";
 import { transactions } from "../../db/schema/transactions.js";
 import { TEMPLATE_MESSAGE } from "../../constants/response.message.js";
 import { ApiError } from "../../utils/api.error.util.js";
 import {
+  assertItemsAllowed,
   assertNameAvailable,
+  replaceTemplateItems,
   templateColumns,
   validateTemplateState,
+  withItems,
   type TemplateType,
 } from "../../utils/template.util.js";
 import { CreateTemplateInput } from "../../validations/template.validation.js";
+import type { ItemInput } from "../../validations/transaction.validation.js";
 
 type Copied = {
   type: TemplateType;
@@ -23,6 +28,7 @@ type Copied = {
   location: string | null;
   note: string | null;
   tags: string[];
+  items: ItemInput[];
 };
 
 const copySource = async (userId: string, sourceId: string): Promise<Copied> => {
@@ -58,6 +64,19 @@ const copySource = async (userId: string, sourceId: string): Promise<Copied> => 
     .where(and(inArray(accounts.id, accountIds), eq(accounts.status, "ARCHIVED")));
   const archivedIds = new Set(archived.map((row) => row.id));
 
+  const sourceItems = await db
+    .select({
+      name: transactionItems.name,
+      quantity: transactionItems.quantity,
+      unit: transactionItems.unit,
+      totalPrice: transactionItems.totalPrice,
+      kind: transactionItems.kind,
+      rate: transactionItems.rate,
+    })
+    .from(transactionItems)
+    .where(eq(transactionItems.transactionId, sourceId))
+    .orderBy(asc(transactionItems.position));
+
   return {
     type: source.type,
     transactionName: source.name,
@@ -71,6 +90,14 @@ const copySource = async (userId: string, sourceId: string): Promise<Copied> => 
     location: source.location,
     note: source.note,
     tags: source.tags,
+    items: sourceItems.map((item) => ({
+      name: item.name,
+      quantity: item.quantity ?? 1,
+      unit: item.unit,
+      total_price: item.totalPrice,
+      kind: item.kind,
+      ...(item.rate !== null ? { rate: item.rate } : {}),
+    })),
   };
 };
 
@@ -114,24 +141,31 @@ export const createTemplate = async ({
     checkCategory: Boolean(input.category_id) || input.type !== undefined,
   });
 
+  const items = input.items ?? base?.items ?? [];
+  assertItemsAllowed({ type: state.type, count: items.length });
+
   await assertNameAvailable({ userId, name: input.name });
 
-  const [created] = await db
-    .insert(transactionTemplates)
-    .values({
-      userId,
-      name: input.name,
-      type: state.type,
-      transactionName: state.transactionName,
-      amount: state.amount,
-      accountId: state.accountId,
-      toAccountId: state.toAccountId,
-      categoryId: state.categoryId,
-      location: state.location,
-      note: state.note,
-      tags: state.tags,
-    })
-    .returning(templateColumns);
+  return db.transaction(async (tx) => {
+    const [created] = await tx
+      .insert(transactionTemplates)
+      .values({
+        userId,
+        name: input.name,
+        type: state.type,
+        transactionName: state.transactionName,
+        amount: state.amount,
+        accountId: state.accountId,
+        toAccountId: state.toAccountId,
+        categoryId: state.categoryId,
+        location: state.location,
+        note: state.note,
+        tags: state.tags,
+      })
+      .returning(templateColumns);
 
-  return created!;
+    await replaceTemplateItems(tx, created!.id, items);
+    const [full] = await withItems(tx, [created!]);
+    return full!;
+  });
 };

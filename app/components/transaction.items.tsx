@@ -10,7 +10,7 @@ import {
   emptyItem,
   itemsTotal,
   rateLine,
-  type TransactionValues,
+  type ItemValues,
 } from '@/lib/transaction.schema';
 import { cn } from '@/lib/utils';
 import { Cancel01Icon } from '@hugeicons/core-free-icons';
@@ -25,9 +25,11 @@ import {
 } from 'react-hook-form';
 import { Pressable, View } from 'react-native';
 
-type Props = {
-  control: Control<TransactionValues>;
-  setValue: UseFormSetValue<TransactionValues>;
+type ItemsForm = { items: ItemValues[] };
+
+type Props<T extends ItemsForm> = {
+  control: Control<T>;
+  setValue: UseFormSetValue<T>;
 };
 
 const FieldError = ({ message }: { message?: string }) =>
@@ -35,7 +37,9 @@ const FieldError = ({ message }: { message?: string }) =>
 
 const KIND_LABEL = { TAX: 'Tax', SERVICE: 'Service' } as const;
 
-export const TransactionItems = ({ control, setValue }: Props) => {
+export const TransactionItems = <T extends ItemsForm>(props: Props<T>) => {
+  const control = props.control as unknown as Control<ItemsForm>;
+  const setValue = props.setValue as unknown as UseFormSetValue<ItemsForm>;
   const { fields, append, remove } = useFieldArray({ control, name: 'items' });
   const items = useWatch({ control, name: 'items' }) ?? [];
   const total = itemsTotal({ items });
@@ -48,7 +52,7 @@ export const TransactionItems = ({ control, setValue }: Props) => {
   useEffect(() => {
     computed.forEach((price, index) => {
       const item = items[index];
-      if (item && item.kind !== 'ITEM' && item.total_price !== price) {
+      if (item && item.total_price !== price) {
         setValue(`items.${index}.total_price`, price);
       }
     });
@@ -181,7 +185,7 @@ export const TransactionItems = ({ control, setValue }: Props) => {
               />
               <Controller
                 control={control}
-                name={`items.${index}.total_price`}
+                name={`items.${index}.unit_price`}
                 render={({ field: input, fieldState }) => (
                   <View
                     className={cn(
@@ -193,19 +197,30 @@ export const TransactionItems = ({ control, setValue }: Props) => {
                       value={withDots({ digits: input.value })}
                       onChangeText={(text) => input.onChange(toDigits({ text }))}
                       onBlur={input.onBlur}
-                      placeholder="Price"
+                      placeholder="Price / unit"
                       keyboardType="number-pad"
-                      accessibilityLabel="Line price"
+                      accessibilityLabel="Price per unit"
                       className="h-auto flex-1 border-0 bg-transparent px-0 font-grotesk dark:bg-transparent"
                     />
                   </View>
                 )}
               />
             </View>
+            {computed[index] ? (
+              <View className="flex-row items-center justify-between px-1">
+                <Text className="text-sm text-muted-foreground">
+                  {items[index]?.quantity || '0'} ×{' '}
+                  {formatMoney({ amount: Number(items[index]?.unit_price || 0), hidden: false })}
+                </Text>
+                <Text className="font-grotesk-semibold">
+                  {formatMoney({ amount: Number(computed[index]), hidden: false })}
+                </Text>
+              </View>
+            ) : null}
             <FieldError message={rowErrors?.name?.message} />
             <FieldError message={rowErrors?.quantity?.message} />
             <FieldError message={rowErrors?.unit?.message} />
-            <FieldError message={rowErrors?.total_price?.message} />
+            <FieldError message={rowErrors?.unit_price?.message} />
           </View>
         );
       })}

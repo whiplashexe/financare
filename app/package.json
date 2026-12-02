@@ -14,6 +14,7 @@
     "@hookform/resolvers": "^7.0.7",
     "@hugeicons/core-free-icons": "^4.4.0",
     "@hugeicons/react-native": "^1.0.17",
+    "@react-native-community/datetimepicker": "9.2.1",
     "@rn-primitives/label": "^1.5.2",
     "@rn-primitives/portal": "~1.4.0",
     "@rn-primitives/separator": "^1.5.2",
