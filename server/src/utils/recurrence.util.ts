@@ -23,16 +23,22 @@ export const addDays = (date: string, days: number) => {
   );
 };
 
-export const dueDateAt = (start: string, frequency: Frequency, index: number) => {
+export const dueDateAt = (
+  start: string,
+  frequency: Frequency,
+  index: number,
+  interval = 1,
+) => {
   const { year, month, day } = parts(start);
+  const steps = index * interval;
 
   switch (frequency) {
     case "DAILY":
-      return addDays(start, index);
+      return addDays(start, steps);
     case "WEEKLY":
-      return addDays(start, index * 7);
+      return addDays(start, steps * 7);
     case "MONTHLY": {
-      const total = year * 12 + (month - 1) + index;
+      const total = year * 12 + (month - 1) + steps;
       const targetYear = Math.floor(total / 12);
       const targetMonth = (total % 12) + 1;
       return format(
@@ -42,7 +48,7 @@ export const dueDateAt = (start: string, frequency: Frequency, index: number) =>
       );
     }
     case "YEARLY": {
-      const targetYear = year + index;
+      const targetYear = year + steps;
       return format(targetYear, month, Math.min(day, daysInMonth(targetYear, month)));
     }
   }
@@ -50,9 +56,14 @@ export const dueDateAt = (start: string, frequency: Frequency, index: number) =>
 
 const MAX_STEPS = 200_000;
 
-export const nextDueAfter = (start: string, frequency: Frequency, after: string) => {
+export const nextDueAfter = (
+  start: string,
+  frequency: Frequency,
+  after: string,
+  interval = 1,
+) => {
   for (let index = 0; index < MAX_STEPS; index++) {
-    const candidate = dueDateAt(start, frequency, index);
+    const candidate = dueDateAt(start, frequency, index, interval);
     if (candidate > after) return candidate;
   }
   throw new Error("recurrence did not converge");
@@ -62,9 +73,10 @@ export const nextDueOnOrAfter = (
   start: string,
   frequency: Frequency,
   onOrAfter: string,
+  interval = 1,
 ) => {
   for (let index = 0; index < MAX_STEPS; index++) {
-    const candidate = dueDateAt(start, frequency, index);
+    const candidate = dueDateAt(start, frequency, index, interval);
     if (candidate >= onOrAfter) return candidate;
   }
   throw new Error("recurrence did not converge");

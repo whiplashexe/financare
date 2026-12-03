@@ -100,6 +100,7 @@ describe("POST /one-time-plans", () => {
       reminder_offsets: [7, 3, 1],
       status: "PLANNED",
       funding: { available: 1_200_000, shortfall: 300_000, sufficient: false },
+      items: [],
     });
   });
 

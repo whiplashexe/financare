@@ -8,6 +8,7 @@ import { oneTimePlans } from "../../db/schema/one.time.plans.js";
 import { ONE_TIME_MESSAGE } from "../../constants/response.message.js";
 import { ApiError } from "../../utils/api.error.util.js";
 import { findOwnedOneTime, presentOneTime } from "../../utils/onetime.util.js";
+import { loadPlanItems, toTransactionItems } from "../../utils/plan.item.util.js";
 import { TransactionValidation } from "../../validations/transaction.validation.js";
 import { CompleteOneTimeInput } from "../../validations/onetime.validation.js";
 import { createInTx } from "../transaction/transaction.create.service.js";
@@ -64,6 +65,9 @@ export const completeOneTime = async ({
         location: plan.location,
         note: plan.note,
         plan_id: plan.id,
+        items: toTransactionItems(
+          (await loadPlanItems(tx, "one-time", [plan.id])).get(plan.id) ?? [],
+        ),
       });
       if (!parsed.success) throw parsed.error;
 

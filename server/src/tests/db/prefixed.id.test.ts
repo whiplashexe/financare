@@ -44,7 +44,7 @@ describe("id defaults of the tables", () => {
         and column_default like '%nextval%'
     `);
 
-    expect(result.rows.length).toBe(15);
+    expect(result.rows.length).toBe(17);
     for (const row of result.rows) {
       expect(row.column_default).toContain("prefixed_id");
       expect(row.column_default).not.toContain("lpad");

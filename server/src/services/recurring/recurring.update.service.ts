@@ -9,6 +9,7 @@ import {
 } from "../../constants/response.message.js";
 import { ApiError } from "../../utils/api.error.util.js";
 import { findOwnedAccount } from "../../utils/account.util.js";
+import { replacePlanItems } from "../../utils/plan.item.util.js";
 import { findOwnedPlan } from "../../utils/recurring.util.js";
 import { UpdatePlanInput } from "../../validations/recurring.validation.js";
 
@@ -64,10 +65,11 @@ export const updatePlan = async ({
 
     const finalEndDate =
       input.end_date !== undefined ? input.end_date : current.endDate;
-    const frequencyChanged =
-      input.frequency !== undefined && input.frequency !== current.frequency;
+    const scheduleChanged =
+      (input.frequency !== undefined && input.frequency !== current.frequency) ||
+      (input.interval !== undefined && input.interval !== current.interval);
     const reanchor =
-      frequencyChanged && (finalEndDate === null || finalEndDate > current.nextDueDate);
+      scheduleChanged && (finalEndDate === null || finalEndDate > current.nextDueDate);
     const finalStartDate = reanchor ? current.nextDueDate : current.startDate;
 
     if (finalEndDate !== null && finalEndDate <= finalStartDate) {
@@ -89,6 +91,7 @@ export const updatePlan = async ({
         ...(input.account_id !== undefined && { accountId: input.account_id }),
         ...(input.category_id !== undefined && { categoryId: input.category_id }),
         ...(input.frequency !== undefined && { frequency: input.frequency }),
+        ...(input.interval !== undefined && { interval: input.interval }),
         ...(input.end_date !== undefined && { endDate: input.end_date }),
         ...(input.reminder_offsets !== undefined && {
           reminderOffsets: input.reminder_offsets,
@@ -96,6 +99,10 @@ export const updatePlan = async ({
         ...(input.auto_record !== undefined && { autoRecord: input.auto_record }),
       })
       .where(eq(recurringPlans.id, planId));
+
+    if (input.items !== undefined) {
+      await replacePlanItems(tx, "recurring", planId, input.items);
+    }
 
     await syncRecurringReminders(tx, planId);
 

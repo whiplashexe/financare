@@ -117,3 +117,31 @@ describe("nextDueOnOrAfter", () => {
     expect(nextDueOnOrAfter("2025-01-31", "MONTHLY", "2026-11-19")).toBe("2026-11-30");
   });
 });
+
+describe("interval", () => {
+  it("steps every N units from the start date", () => {
+    const every = (
+      frequency: "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY",
+      interval: number,
+      count: number,
+      start: string,
+    ) => Array.from({ length: count }, (_, i) => dueDateAt(start, frequency, i, interval));
+
+    expect(every("DAILY", 3, 3, "2026-12-30")).toEqual(["2026-12-30", "2027-01-02", "2027-01-05"]);
+    expect(every("WEEKLY", 2, 3, "2026-11-13")).toEqual(["2026-11-13", "2026-11-27", "2026-12-11"]);
+    expect(every("MONTHLY", 3, 4, "2026-11-30")).toEqual([
+      "2026-11-30",
+      "2027-02-28",
+      "2027-05-30",
+      "2027-08-30",
+    ]);
+    expect(every("YEARLY", 2, 3, "2028-02-29")).toEqual(["2028-02-29", "2030-02-28", "2032-02-29"]);
+  });
+
+  it("nextDueAfter and nextDueOnOrAfter respect the interval", () => {
+    expect(nextDueAfter("2026-11-13", "WEEKLY", "2026-11-13", 2)).toBe("2026-11-27");
+    expect(nextDueAfter("2026-11-13", "WEEKLY", "2026-11-20", 2)).toBe("2026-11-27");
+    expect(nextDueOnOrAfter("2026-11-13", "WEEKLY", "2026-11-27", 2)).toBe("2026-11-27");
+    expect(nextDueOnOrAfter("2026-11-13", "WEEKLY", "2026-11-28", 2)).toBe("2026-12-11");
+  });
+});

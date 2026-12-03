@@ -668,10 +668,12 @@ Request (all optional overrides):
 | `account_id` | string | Yes | |
 | `category_id` | string | No | |
 | `frequency` | enum | Yes | `DAILY` / `WEEKLY` / `MONTHLY` / `YEARLY` |
+| `interval` | int | No | Every N units of `frequency`, 1 to 365, default 1 (`2` + `WEEKLY` = every 2 weeks) |
 | `start_date` | date | Yes | Today or later |
 | `end_date` | date? | No | After `start_date` |
 | `reminder_offsets` | int[] | Yes | Subset of `[0, 1, 3, 7]` |
 | `auto_record` | bool | No | Default `false` |
+| `items` | array | No | Default line items, same shape and rules as `items` of `POST /transactions` (at most 100). Returned as `items` (empty array when none); copied into every transaction the plan records (confirm and auto-record). `PATCH` replaces the whole list when sent, `[]` clears it |
 | `status` | enum | Read-only | `ACTIVE` / `PAUSED` / `ENDED` |
 | `next_due_date` | date | Read-only | |
 
@@ -693,7 +695,7 @@ The plan object plus `transactions` (the compact transaction objects of the list
 
 ### PATCH `/recurring-plans/:id`
 
-All fields optional, at least one: `name`, `type`, `amount`, `account_id`, `category_id`, `frequency`, `end_date`, `reminder_offsets`, `auto_record`. `start_date`, `status`, and `next_due_date` cannot be sent. The change applies to the following periods: past transactions are untouched and the current `next_due_date` stays. Changing `frequency` moves the anchor to the current `next_due_date`, so the periods after it follow the new frequency. An `end_date` earlier than `next_due_date` ends the plan at once (`ENDED`); one on `next_due_date` ends it once that period is resolved; `null` clears it; it must stay after the start date (`400`). A plan that has `ENDED` cannot be changed: `422 BUSINESS_RULE`. Response `200`: the plan object.
+All fields optional, at least one: `name`, `type`, `amount`, `account_id`, `category_id`, `frequency`, `interval`, `end_date`, `reminder_offsets`, `auto_record`. `start_date`, `status`, and `next_due_date` cannot be sent. The change applies to the following periods: past transactions are untouched and the current `next_due_date` stays. Changing `frequency` or `interval` moves the anchor to the current `next_due_date`, so the periods after it follow the new frequency. An `end_date` earlier than `next_due_date` ends the plan at once (`ENDED`); one on `next_due_date` ends it once that period is resolved; `null` clears it; it must stay after the start date (`400`). A plan that has `ENDED` cannot be changed: `422 BUSINESS_RULE`. Response `200`: the plan object.
 
 ### DELETE `/recurring-plans/:id`
 
@@ -751,6 +753,7 @@ Response `200` plan object. Both are harmless when repeated and return `422 BUSI
 | `source_account_id` | string? | No | Empty = use total balance |
 | `location`, `note` | string? | No | |
 | `reminder_offsets` | int[] | Yes | Subset of `[1, 3, 7, 14]`, more than one allowed |
+| `items` | array | No | Default line items, same shape and rules as `items` of `POST /transactions` (at most 100). Returned as `items` (empty array when none); copied into the transaction created by `complete` with `create_transaction: true`. `PATCH` replaces the whole list when sent, `[]` clears it |
 | `status` | enum | Read-only | `PLANNED` / `DONE` / `MISSED` / `CANCELLED` |
 | `funding` | object | Read-only | `{ available, shortfall, sufficient }` |
 

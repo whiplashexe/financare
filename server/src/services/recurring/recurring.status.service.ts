@@ -63,7 +63,7 @@ export const resumePlan = async ({
     const nextDueDate =
       plan.nextDueDate >= today
         ? plan.nextDueDate
-        : nextDueOnOrAfter(plan.startDate, plan.frequency, today);
+        : nextDueOnOrAfter(plan.startDate, plan.frequency, today, plan.interval);
     const ended = plan.endDate !== null && nextDueDate > plan.endDate;
 
     await tx

@@ -9,6 +9,7 @@ import {
 } from "../../constants/response.message.js";
 import { ApiError } from "../../utils/api.error.util.js";
 import { findOwnedAccount } from "../../utils/account.util.js";
+import { replacePlanItems } from "../../utils/plan.item.util.js";
 import { findOwnedPlan, userToday } from "../../utils/recurring.util.js";
 import { CreatePlanInput } from "../../validations/recurring.validation.js";
 
@@ -47,25 +48,30 @@ export const createPlan = async ({
     }
   }
 
-  const [created] = await db
-    .insert(recurringPlans)
-    .values({
-      userId,
-      accountId: input.account_id,
-      categoryId: input.category_id ?? null,
-      name: input.name,
-      type: input.type,
-      amount: input.amount,
-      frequency: input.frequency,
-      startDate: input.start_date,
-      endDate: input.end_date ?? null,
-      reminderOffsets: input.reminder_offsets,
-      autoRecord: input.auto_record,
-      nextDueDate: input.start_date,
-    })
-    .returning({ id: recurringPlans.id });
+  const planId = await db.transaction(async (tx) => {
+    const [created] = await tx
+      .insert(recurringPlans)
+      .values({
+        userId,
+        accountId: input.account_id,
+        categoryId: input.category_id ?? null,
+        name: input.name,
+        type: input.type,
+        amount: input.amount,
+        frequency: input.frequency,
+        interval: input.interval,
+        startDate: input.start_date,
+        endDate: input.end_date ?? null,
+        reminderOffsets: input.reminder_offsets,
+        autoRecord: input.auto_record,
+        nextDueDate: input.start_date,
+      })
+      .returning({ id: recurringPlans.id });
 
-  await syncRecurringReminders(db, created!.id);
+    await replacePlanItems(tx, "recurring", created!.id, input.items ?? []);
+    await syncRecurringReminders(tx, created!.id);
+    return created!.id;
+  });
 
-  return findOwnedPlan(db, userId, created!.id);
+  return findOwnedPlan(db, userId, planId);
 };

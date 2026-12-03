@@ -1,7 +1,8 @@
 import z from "zod";
-import { MAX_AMOUNT, id, instant } from "./transaction.validation.js";
+import { MAX_AMOUNT, id, instant, item } from "./transaction.validation.js";
 
 const frequency = z.enum(["DAILY", "WEEKLY", "MONTHLY", "YEARLY"]);
+const interval = z.number().int("interval must be an integer").min(1).max(365);
 const planType = z.enum(["INCOME", "OUTCOME"]);
 const name = z.string().trim().min(1, "name is required").max(100);
 const amount = z.number().int("amount must be an integer").min(1).max(MAX_AMOUNT);
@@ -24,10 +25,12 @@ export class RecurringValidation {
       account_id: id,
       category_id: id.nullable().optional(),
       frequency,
+      interval: interval.default(1),
       start_date: z.iso.date(),
       end_date: z.iso.date().nullable().optional(),
       reminder_offsets: reminderOffsets,
       auto_record: z.boolean().default(false),
+      items: z.array(item).max(100).optional(),
     })
     .strict()
     .refine((plan) => !plan.end_date || plan.end_date > plan.start_date, {
@@ -43,9 +46,11 @@ export class RecurringValidation {
       account_id: id.optional(),
       category_id: id.nullable().optional(),
       frequency: frequency.optional(),
+      interval: interval.optional(),
       end_date: z.iso.date().nullable().optional(),
       reminder_offsets: reminderOffsets.optional(),
       auto_record: z.boolean().optional(),
+      items: z.array(item).max(100).optional(),
     })
     .strict()
     .refine((value) => Object.keys(value).length > 0, {

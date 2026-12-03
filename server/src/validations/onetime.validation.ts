@@ -1,5 +1,5 @@
 import z from "zod";
-import { MAX_AMOUNT, id, instant } from "./transaction.validation.js";
+import { MAX_AMOUNT, id, instant, item } from "./transaction.validation.js";
 
 const name = z.string().trim().min(1, "name is required").max(100);
 const targetAmount = z
@@ -27,6 +27,7 @@ export class OneTimeValidation {
       location: z.string().trim().max(255).nullable().optional(),
       note: z.string().trim().max(1000).nullable().optional(),
       reminder_offsets: reminderOffsets,
+      items: z.array(item).max(100).optional(),
     })
     .strict();
 
@@ -39,6 +40,7 @@ export class OneTimeValidation {
       location: z.string().trim().max(255).nullable().optional(),
       note: z.string().trim().max(1000).nullable().optional(),
       reminder_offsets: reminderOffsets.optional(),
+      items: z.array(item).max(100).optional(),
     })
     .strict()
     .refine((value) => Object.keys(value).length > 0, {

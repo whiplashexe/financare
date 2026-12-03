@@ -3,7 +3,8 @@ import RecurringService from "../services/recurring/index.js";
 import { ApiResponse } from "../utils/api.response.util.js";
 import { readIdempotencyKey } from "../utils/idempotency.util.js";
 import { PLAN_MESSAGE } from "../constants/response.message.js";
-import { toPlanResponse } from "../utils/recurring.util.js";
+import { db } from "../db/index.js";
+import { presentPlan, presentPlans } from "../utils/recurring.util.js";
 import { toTransactionSummary } from "../utils/transaction.util.js";
 import {
   ConfirmOccurrenceInput,
@@ -21,7 +22,7 @@ export class RecurringController {
       userId: req.user!.id,
       query: req.query as unknown as ListPlansQuery,
     });
-    ApiResponse.ok(res, PLAN_MESSAGE.LISTED, rows.map(toPlanResponse));
+    ApiResponse.ok(res, PLAN_MESSAGE.LISTED, await presentPlans(db, rows));
   };
 
   static get = async (req: WithId, res: Response) => {
@@ -30,7 +31,7 @@ export class RecurringController {
       planId: req.params.id,
     });
     ApiResponse.ok(res, PLAN_MESSAGE.FETCHED, {
-      ...toPlanResponse(result.plan),
+      ...(await presentPlan(db, result.plan)),
       transactions: result.history.map(toTransactionSummary),
       occurrences: result.occurrences.map((occurrence) => ({
         due_date: occurrence.dueDate,
@@ -49,7 +50,7 @@ export class RecurringController {
       userId: req.user!.id,
       input: req.body,
     });
-    ApiResponse.created(res, PLAN_MESSAGE.CREATED, toPlanResponse(plan));
+    ApiResponse.created(res, PLAN_MESSAGE.CREATED, await presentPlan(db, plan));
   };
 
   static update = async (
@@ -61,7 +62,7 @@ export class RecurringController {
       planId: req.params.id,
       input: req.body,
     });
-    ApiResponse.ok(res, PLAN_MESSAGE.UPDATED, toPlanResponse(plan));
+    ApiResponse.ok(res, PLAN_MESSAGE.UPDATED, await presentPlan(db, plan));
   };
 
   static delete = async (req: WithId, res: Response) => {
@@ -77,7 +78,7 @@ export class RecurringController {
       userId: req.user!.id,
       planId: req.params.id,
     });
-    ApiResponse.ok(res, PLAN_MESSAGE.PAUSED, toPlanResponse(plan));
+    ApiResponse.ok(res, PLAN_MESSAGE.PAUSED, await presentPlan(db, plan));
   };
 
   static resume = async (req: WithId, res: Response) => {
@@ -85,7 +86,7 @@ export class RecurringController {
       userId: req.user!.id,
       planId: req.params.id,
     });
-    ApiResponse.ok(res, PLAN_MESSAGE.RESUMED, toPlanResponse(plan));
+    ApiResponse.ok(res, PLAN_MESSAGE.RESUMED, await presentPlan(db, plan));
   };
 
   static confirm = async (

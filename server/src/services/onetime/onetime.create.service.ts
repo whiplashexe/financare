@@ -7,6 +7,7 @@ import {
 } from "../../constants/response.message.js";
 import { ApiError } from "../../utils/api.error.util.js";
 import { findOwnedAccount } from "../../utils/account.util.js";
+import { replacePlanItems } from "../../utils/plan.item.util.js";
 import { presentOneTime } from "../../utils/onetime.util.js";
 import { userToday } from "../../utils/recurring.util.js";
 import { CreateOneTimeInput } from "../../validations/onetime.validation.js";
@@ -30,21 +31,25 @@ export const createOneTime = async ({
     }
   }
 
-  const [created] = await db
-    .insert(oneTimePlans)
-    .values({
-      userId,
-      sourceAccountId: input.source_account_id ?? null,
-      name: input.name,
-      date: input.date,
-      targetAmount: input.target_amount,
-      location: input.location ?? null,
-      note: input.note ?? null,
-      reminderOffsets: input.reminder_offsets,
-    })
-    .returning({ id: oneTimePlans.id });
+  const planId = await db.transaction(async (tx) => {
+    const [created] = await tx
+      .insert(oneTimePlans)
+      .values({
+        userId,
+        sourceAccountId: input.source_account_id ?? null,
+        name: input.name,
+        date: input.date,
+        targetAmount: input.target_amount,
+        location: input.location ?? null,
+        note: input.note ?? null,
+        reminderOffsets: input.reminder_offsets,
+      })
+      .returning({ id: oneTimePlans.id });
 
-  await syncOneTimeReminders(db, created!.id);
+    await replacePlanItems(tx, "one-time", created!.id, input.items ?? []);
+    await syncOneTimeReminders(tx, created!.id);
+    return created!.id;
+  });
 
-  return presentOneTime(db, userId, created!.id);
+  return presentOneTime(db, userId, planId);
 };

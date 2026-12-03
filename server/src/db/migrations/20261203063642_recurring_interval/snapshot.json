@@ -1,0 +1,76 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "6780a4d2-a986-48c5-9e3a-596d0e7556a4",
+  "prevIds": [
+    "507023ce-8697-4a5d-ad3d-806c69bd8776"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "recurring_plan",
+        "interval"
+      ],
+      "writes": [
+        "s|col|public.recurring_plan.interval",
+        "n|col|public.recurring_plan.interval",
+        "e|col|public.recurring_plan.interval"
+      ],
+      "reads": [
+        "n|tbl|public.recurring_plan",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "recurring_plan"
+      ],
+      "writes": [
+        "s|ck|public.recurring_plan.recurring_plan_interval_range",
+        "n|ck|public.recurring_plan.recurring_plan_interval_range",
+        "e|ck|public.recurring_plan.recurring_plan_interval_range",
+        "n|con|public.recurring_plan.recurring_plan_interval_range"
+      ],
+      "reads": [
+        "n|tbl|public.recurring_plan",
+        "n|sch|public",
+        "n|col|public.recurring_plan.interval"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recurring_plan",
+        "name": "interval",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recurring_plan",
+        "name": "recurring_plan_interval_range",
+        "value": "\"interval\" BETWEEN 1 AND 365",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

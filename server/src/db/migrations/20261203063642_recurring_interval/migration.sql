@@ -1,0 +1,2 @@
+ALTER TABLE "recurring_plan" ADD COLUMN "interval" integer DEFAULT 1 NOT NULL;--> statement-breakpoint
+ALTER TABLE "recurring_plan" ADD CONSTRAINT "recurring_plan_interval_range" CHECK ("interval" BETWEEN 1 AND 365);

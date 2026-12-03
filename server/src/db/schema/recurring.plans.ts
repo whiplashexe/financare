@@ -54,6 +54,7 @@ export const recurringPlans = pgTable(
     type: transactionTypeEnum("type").notNull(),
     amount: bigint("amount", { mode: "number" }).notNull(),
     frequency: recurringFrequencyEnum("frequency").notNull(),
+    interval: integer("interval").notNull().default(1),
     startDate: date("start_date", { mode: "string" }).notNull(),
     endDate: date("end_date", { mode: "string" }),
     reminderOffsets: integer("reminder_offsets").array().notNull(),
@@ -70,6 +71,7 @@ export const recurringPlans = pgTable(
   },
   (t) => [
     check("recurring_plan_id_format", sql`${t.id} ~ '^RPLAN[0-9]{3,}$'`),
+    check("recurring_plan_interval_range", sql`${t.interval} BETWEEN 1 AND 365`),
     check("recurring_plan_type", sql`${t.type} IN ('INCOME', 'OUTCOME')`),
     check(
       "recurring_plan_amount_range",

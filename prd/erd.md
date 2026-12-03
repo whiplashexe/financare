@@ -55,6 +55,8 @@ Every primary key is a human-readable string made of an entity prefix and a zero
 | TransactionImage    | `IMG`   | `IMG001`   |
 | TransactionItem     | `ITM`   | `ITM001`   |
 | TemplateItem        | `TPI`   | `TPI001`   |
+| RecurringPlanItem   | `RPI`   | `RPI001`   |
+| OneTimePlanItem     | `OPI`   | `OPI001`   |
 | RecurringPlan       | `RPLAN` | `RPLAN001` |
 | PlanOccurrence      | `OCC`   | `OCC001`   |
 | OneTimePlan         | `OPLAN` | `OPLAN001` |
@@ -193,6 +195,7 @@ erDiagram
         enum type
         bigint amount
         enum frequency
+        int interval
         date start_date
         date end_date
         int_array reminder_offsets
@@ -405,6 +408,7 @@ Seeded outcome categories: Food, Transport, Bills, Shopping, Entertainment, Heal
 | `type`             | enum         | N    |              | `INCOME`, `OUTCOME`                     |                                                        |
 | `amount`           | bigint       | N    |              | 1 … MAX_AMOUNT                          | Estimated amount per period                            |
 | `frequency`        | enum         | N    |              | `DAILY`, `WEEKLY`, `MONTHLY`, `YEARLY`  |                                                        |
+| `interval`         | int          | N    | `1`          | CHECK 1 to 365                          | Every N units of `frequency`                           |
 | `start_date`       | date         | N    |              | ≥ creation date                         | Anchor for the day of month (29–31 rolls to month end) |
 | `end_date`         | date         | Y    | null         | > `start_date`                          | Null means no end                                      |
 | `reminder_offsets` | int[]        | N    |              | 1 – 4 distinct values from {0, 1, 3, 7} | Days before the due date                               |
@@ -507,6 +511,10 @@ Items are **descriptive only**. `transaction.amount` stays the single source of 
 
 Tax and service charge are stored as item lines with `kind` `TAX` or `SERVICE` and their `rate`. The **client** computes their `total_price` (service from the subtotal of `ITEM` lines, tax from that subtotal plus service) and recomputes it when the user edits the transaction; the server stores the values it receives and does not check the arithmetic. Discounts are not item lines (`total_price` cannot be negative): the user lowers the amount instead.
 
+### 4.15b `recurring_plan_item` and `one_time_plan_item`
+
+Default line items of a plan. Same columns and rules as `transaction_item`, except `id` uses the `RPI` / `OPI` prefix and the parent is the plan: `plan_id` varchar(20), FK → `recurring_plan.id` / `one_time_plan.id`, `ON DELETE CASCADE`. At most 100 per plan. Confirming or auto-recording a recurring period, and completing a one-time plan with a transaction, copies these rows into `transaction_item`; transactions already recorded are never touched when the plan's items change. Editing the plan replaces the list as a whole.
+
 ### 4.15a `transaction_template_item`
 
 Default line items of a template. Same columns and rules as `transaction_item`, except `id` uses the `TPI` prefix and the parent is the template: `template_id` varchar(20), FK → `transaction_template.id`, `ON DELETE CASCADE`. At most 100 per template, never on a `TRANSFER` template. Recording from a template (or creating a transaction with the form prefilled from it) copies these rows into `transaction_item`; creating a template from a transaction copies that transaction's items here. Editing the template replaces the list as a whole.
@@ -566,6 +574,7 @@ Each hit is one atomic `INSERT ... ON CONFLICT DO UPDATE`. All time comparisons 
 | `reminder` | Exactly one of `recurring_plan_id` and `one_time_plan_id` is not null; `attempts BETWEEN 0 AND 5` |
 | `transaction_image` | `position BETWEEN 0 AND 4`; `size BETWEEN 1 AND 5242880` |
 | `transaction_template_item` | Same checks as `transaction_item` |
+| `recurring_plan_item`, `one_time_plan_item` | Same checks as `transaction_item` |
 | `transaction_item` | `quantity > 0 AND quantity <= 9999999.999`; `total_price BETWEEN 0 AND 999999999999`; `position BETWEEN 0 AND 99`; `(kind = 'ITEM' AND rate IS NULL) OR (kind <> 'ITEM' AND rate > 0 AND rate <= 100)` |
 | `transaction_template` | `amount IS NULL OR (amount > 0 AND amount <= 999999999999)` |
 | `transaction_template` | `type <> 'TRANSFER'` ⇒ `to_account_id IS NULL`; `type = 'TRANSFER'` ⇒ `category_id IS NULL`; `account_id <> to_account_id` when both are set |

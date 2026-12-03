@@ -1,0 +1,785 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "1cf4d4ab-c79b-41d2-bded-7a72ccdcbdf2",
+  "prevIds": [
+    "6780a4d2-a986-48c5-9e3a-596d0e7556a4"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_sequence",
+      "statementTarget": [
+        "sequence",
+        "public",
+        "one_time_plan_item_id_seq"
+      ],
+      "writes": [
+        "s|seq|public.one_time_plan_item_id_seq",
+        "n|seq|public.one_time_plan_item_id_seq",
+        "e|seq|public.one_time_plan_item_id_seq",
+        "n|rel|public.one_time_plan_item_id_seq"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_sequence",
+      "statementTarget": [
+        "sequence",
+        "public",
+        "recurring_plan_item_id_seq"
+      ],
+      "writes": [
+        "s|seq|public.recurring_plan_item_id_seq",
+        "n|seq|public.recurring_plan_item_id_seq",
+        "e|seq|public.recurring_plan_item_id_seq",
+        "n|rel|public.recurring_plan_item_id_seq"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "one_time_plan_item"
+      ],
+      "writes": [
+        "s|tbl|public.one_time_plan_item",
+        "n|tbl|public.one_time_plan_item",
+        "e|tbl|public.one_time_plan_item",
+        "n|rel|public.one_time_plan_item",
+        "n|type|public.one_time_plan_item",
+        "n|rel|public.one_time_plan_item_pkey",
+        "n|rel|public.one_time_plan_item_position_unique"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.transaction_item_kind"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "recurring_plan_item"
+      ],
+      "writes": [
+        "s|tbl|public.recurring_plan_item",
+        "n|tbl|public.recurring_plan_item",
+        "e|tbl|public.recurring_plan_item",
+        "n|rel|public.recurring_plan_item",
+        "n|type|public.recurring_plan_item",
+        "n|rel|public.recurring_plan_item_pkey",
+        "n|rel|public.recurring_plan_item_position_unique"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.transaction_item_kind"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "one_time_plan_item",
+        "one_time_plan_item_plan_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.one_time_plan_item_plan_id_idx",
+        "n|idx|public.one_time_plan_item_plan_id_idx",
+        "e|idx|public.one_time_plan_item_plan_id_idx",
+        "n|rel|public.one_time_plan_item_plan_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.one_time_plan_item",
+        "n|sch|public",
+        "n|col|public.one_time_plan_item.plan_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "recurring_plan_item",
+        "recurring_plan_item_plan_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.recurring_plan_item_plan_id_idx",
+        "n|idx|public.recurring_plan_item_plan_id_idx",
+        "e|idx|public.recurring_plan_item_plan_id_idx",
+        "n|rel|public.recurring_plan_item_plan_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.recurring_plan_item",
+        "n|sch|public",
+        "n|col|public.recurring_plan_item.plan_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "one_time_plan_item"
+      ],
+      "writes": [
+        "s|fk|public.one_time_plan_item.one_time_plan_item_plan_id_one_time_plan_id_fkey",
+        "n|fk|public.one_time_plan_item.one_time_plan_item_plan_id_one_time_plan_id_fkey",
+        "e|fk|public.one_time_plan_item.one_time_plan_item_plan_id_one_time_plan_id_fkey",
+        "n|con|public.one_time_plan_item.one_time_plan_item_plan_id_one_time_plan_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.one_time_plan_item",
+        "n|sch|public",
+        "n|tbl|public.one_time_plan",
+        "n|sch|public",
+        "n|col|public.one_time_plan_item.plan_id",
+        "n|col|public.one_time_plan.id",
+        "e|uniqueness|public.one_time_plan.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "recurring_plan_item"
+      ],
+      "writes": [
+        "s|fk|public.recurring_plan_item.recurring_plan_item_plan_id_recurring_plan_id_fkey",
+        "n|fk|public.recurring_plan_item.recurring_plan_item_plan_id_recurring_plan_id_fkey",
+        "e|fk|public.recurring_plan_item.recurring_plan_item_plan_id_recurring_plan_id_fkey",
+        "n|con|public.recurring_plan_item.recurring_plan_item_plan_id_recurring_plan_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.recurring_plan_item",
+        "n|sch|public",
+        "n|tbl|public.recurring_plan",
+        "n|sch|public",
+        "n|col|public.recurring_plan_item.plan_id",
+        "n|col|public.recurring_plan.id",
+        "e|uniqueness|public.recurring_plan.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "one_time_plan_item",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "recurring_plan_item",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "one_time_plan_item",
+        "name": "id",
+        "type": "varchar(20)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "prefixed_id('OPI', nextval('one_time_plan_item_id_seq'))",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "one_time_plan_item",
+        "name": "plan_id",
+        "type": "varchar(20)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "one_time_plan_item",
+        "name": "name",
+        "type": "varchar(150)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "one_time_plan_item",
+        "name": "quantity",
+        "type": "numeric(10,3)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "one_time_plan_item",
+        "name": "unit",
+        "type": "varchar(20)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "one_time_plan_item",
+        "name": "total_price",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "one_time_plan_item",
+        "name": "kind",
+        "type": "transaction_item_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'ITEM'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "one_time_plan_item",
+        "name": "rate",
+        "type": "numeric(5,2)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "one_time_plan_item",
+        "name": "position",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "one_time_plan_item",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recurring_plan_item",
+        "name": "id",
+        "type": "varchar(20)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "prefixed_id('RPI', nextval('recurring_plan_item_id_seq'))",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recurring_plan_item",
+        "name": "plan_id",
+        "type": "varchar(20)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recurring_plan_item",
+        "name": "name",
+        "type": "varchar(150)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recurring_plan_item",
+        "name": "quantity",
+        "type": "numeric(10,3)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recurring_plan_item",
+        "name": "unit",
+        "type": "varchar(20)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recurring_plan_item",
+        "name": "total_price",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recurring_plan_item",
+        "name": "kind",
+        "type": "transaction_item_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'ITEM'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recurring_plan_item",
+        "name": "rate",
+        "type": "numeric(5,2)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recurring_plan_item",
+        "name": "position",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recurring_plan_item",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "one_time_plan_item",
+        "name": "one_time_plan_item_plan_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "plan_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recurring_plan_item",
+        "name": "recurring_plan_item_plan_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "plan_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "one_time_plan_item",
+        "name": "one_time_plan_item_plan_id_one_time_plan_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "plan_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "one_time_plan",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recurring_plan_item",
+        "name": "recurring_plan_item_plan_id_recurring_plan_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "plan_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "recurring_plan",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "one_time_plan_item",
+        "name": "one_time_plan_item_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recurring_plan_item",
+        "name": "recurring_plan_item_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "one_time_plan_item",
+        "name": "one_time_plan_item_position_unique",
+        "nameExplicit": true,
+        "columns": [
+          "plan_id",
+          "position"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recurring_plan_item",
+        "name": "recurring_plan_item_position_unique",
+        "nameExplicit": true,
+        "columns": [
+          "plan_id",
+          "position"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "one_time_plan_item",
+        "name": "one_time_plan_item_id_format",
+        "value": "\"id\" ~ '^OPI[0-9]{3,}$'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "one_time_plan_item",
+        "name": "one_time_plan_item_quantity_range",
+        "value": "\"quantity\" > 0 AND \"quantity\" <= 9999999.999",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "one_time_plan_item",
+        "name": "one_time_plan_item_total_price_range",
+        "value": "\"total_price\" BETWEEN 0 AND 999999999999",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "one_time_plan_item",
+        "name": "one_time_plan_item_rate_by_kind",
+        "value": "(\"kind\" = 'ITEM' AND \"rate\" IS NULL) OR (\"kind\" <> 'ITEM' AND \"rate\" > 0 AND \"rate\" <= 100)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "one_time_plan_item",
+        "name": "one_time_plan_item_position_range",
+        "value": "\"position\" BETWEEN 0 AND 99",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recurring_plan_item",
+        "name": "recurring_plan_item_id_format",
+        "value": "\"id\" ~ '^RPI[0-9]{3,}$'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recurring_plan_item",
+        "name": "recurring_plan_item_quantity_range",
+        "value": "\"quantity\" > 0 AND \"quantity\" <= 9999999.999",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recurring_plan_item",
+        "name": "recurring_plan_item_total_price_range",
+        "value": "\"total_price\" BETWEEN 0 AND 999999999999",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recurring_plan_item",
+        "name": "recurring_plan_item_rate_by_kind",
+        "value": "(\"kind\" = 'ITEM' AND \"rate\" IS NULL) OR (\"kind\" <> 'ITEM' AND \"rate\" > 0 AND \"rate\" <= 100)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recurring_plan_item",
+        "name": "recurring_plan_item_position_range",
+        "value": "\"position\" BETWEEN 0 AND 99",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "one_time_plan_item_id_seq",
+        "incrementBy": "1",
+        "minValue": "1",
+        "maxValue": "9223372036854775807",
+        "startWith": "1",
+        "cacheSize": 1,
+        "cycle": false,
+        "entityType": "sequences"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "recurring_plan_item_id_seq",
+        "incrementBy": "1",
+        "minValue": "1",
+        "maxValue": "9223372036854775807",
+        "startWith": "1",
+        "cacheSize": 1,
+        "cycle": false,
+        "entityType": "sequences"
+      }
+    }
+  ]
+}

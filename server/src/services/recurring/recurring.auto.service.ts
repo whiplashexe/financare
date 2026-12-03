@@ -9,6 +9,7 @@ import { recurringPlans } from "../../db/schema/recurring.plans.js";
 import { users } from "../../db/schema/users.js";
 import { ApiError } from "../../utils/api.error.util.js";
 import { advancePlan } from "../../utils/recurring.advance.util.js";
+import { loadPlanItems, toTransactionItems } from "../../utils/plan.item.util.js";
 import { findOwnedPlan, userToday } from "../../utils/recurring.util.js";
 import { TransactionValidation } from "../../validations/transaction.validation.js";
 import { createInTx } from "../transaction/transaction.create.service.js";
@@ -77,6 +78,9 @@ const processPlan = (planId: string, userId: string): Promise<PlanResult> =>
           account_id: plan.accountId,
           category_id: plan.categoryId,
           plan_id: plan.id,
+          items: toTransactionItems(
+            (await loadPlanItems(tx, "recurring", [plan.id])).get(plan.id) ?? [],
+          ),
         });
         if (!parsed.success) throw parsed.error;
 

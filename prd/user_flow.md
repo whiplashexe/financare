@@ -521,7 +521,7 @@ Response `201` has the same shape as creating a transaction (`transaction`, `acc
 
 ### 6.1 Creating a recurring plan
 
-**User flow:** Plans tab → "+ Plan" → Recurring → fill in name, type, amount, account, frequency (Daily/Weekly/Monthly/Yearly), start date, end date (optional), reminders (on the day/1 day before/3 days before/7 days before), "Auto-record" toggle (default off) → Save.
+**User flow:** Plans tab → "+ Plan" → Recurring → fill in name, type, amount, account, frequency (Daily/Weekly/Monthly/Yearly) and how often (every 1, 2, 3... days/weeks/months/years), start date, end date (optional), reminders (on the day/1 day before/3 days before/7 days before), "Auto-record" toggle (default off), optional default items (same item editor as a transaction) → Save. Every transaction the plan records ("Already paid/received" or auto-record) gets a copy of these items.
 
 ```http
 POST /api/v1/recurring-plans
@@ -531,6 +531,7 @@ POST /api/v1/recurring-plans
   "amount": 350000,
   "account_id": "a2",
   "frequency": "MONTHLY",
+  "interval": 1,
   "start_date": "2026-12-01",
   "end_date": null,
   "reminder_offsets": [1, 0],
@@ -617,7 +618,7 @@ sequenceDiagram
 ### 6.4 Managing recurring plans
 
 - `GET /recurring-plans` lists plans plus `next_due_date`.
-- `PATCH /recurring-plans/:id`: changing the amount/frequency applies to the following periods, not past transactions.
+- `PATCH /recurring-plans/:id`: changing the amount/frequency/interval applies to the following periods, not past transactions.
 - `POST /recurring-plans/:id/pause` and `/resume`. When resumed, due dates missed during the pause are not backfilled; `next_due_date` is calculated to the next upcoming date.
 - `DELETE /recurring-plans/:id`: transactions already created remain (`plan_id` becomes null).
 - Passing `end_date`: the status automatically becomes completed and reminders stop.
@@ -628,7 +629,7 @@ sequenceDiagram
 
 ### 7.1 Creating a plan
 
-**User flow:** Plans tab → "+ Plan" → One-Time → name, date, funds to prepare, source account (optional), location, note, reminders (1/3/7/14 days before, more than one allowed) → Save.
+**User flow:** Plans tab → "+ Plan" → One-Time → name, date, funds to prepare, source account (optional), location, note, optional default items, reminders (1/3/7/14 days before, more than one allowed) → Save. Completing the plan with a transaction copies the items into it.
 
 ```http
 POST /api/v1/one-time-plans

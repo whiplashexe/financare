@@ -14,6 +14,7 @@ import {
   type DbTx,
 } from "../../utils/idempotency.util.js";
 import { advancePlan } from "../../utils/recurring.advance.util.js";
+import { loadPlanItems, toTransactionItems } from "../../utils/plan.item.util.js";
 import { findOwnedPlan } from "../../utils/recurring.util.js";
 import { loadTransactionDetail } from "../../utils/transaction.util.js";
 import { TransactionValidation } from "../../validations/transaction.validation.js";
@@ -100,6 +101,9 @@ export const confirmOccurrence = async ({
       account_id: input.account_id ?? plan.accountId,
       category_id: plan.categoryId,
       plan_id: plan.id,
+      items: toTransactionItems(
+        (await loadPlanItems(tx, "recurring", [plan.id])).get(plan.id) ?? [],
+      ),
     });
     if (!parsed.success) throw parsed.error;
 

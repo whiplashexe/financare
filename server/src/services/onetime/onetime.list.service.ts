@@ -3,6 +3,7 @@ import { db } from "../../db/index.js";
 import { oneTimePlans } from "../../db/schema/one.time.plans.js";
 import { loadBalances } from "../../utils/account.util.js";
 import { oneTimeColumns, toOneTimeResponse } from "../../utils/onetime.util.js";
+import { loadPlanItems } from "../../utils/plan.item.util.js";
 import { ListOneTimeQuery } from "../../validations/onetime.validation.js";
 
 export const listOneTime = async ({
@@ -32,5 +33,12 @@ export const listOneTime = async ({
     );
 
   const balances = await loadBalances(db, userId);
-  return rows.map((row) => toOneTimeResponse(row, balances));
+  const items = await loadPlanItems(
+    db,
+    "one-time",
+    rows.map((row) => row.id),
+  );
+  return rows.map((row) =>
+    toOneTimeResponse(row, balances, items.get(row.id) ?? []),
+  );
 };

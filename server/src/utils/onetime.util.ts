@@ -4,6 +4,11 @@ import { oneTimePlans } from "../db/schema/one.time.plans.js";
 import { ONE_TIME_MESSAGE } from "../constants/response.message.js";
 import { loadBalances } from "./account.util.js";
 import { ApiError } from "./api.error.util.js";
+import {
+  loadPlanItems,
+  toApiItems,
+  type PlanItemRow,
+} from "./plan.item.util.js";
 
 export type OneTimeExecutor = Pick<typeof db, "select">;
 
@@ -49,7 +54,11 @@ export const toFunding = (row: OneTimeRow, balances: Balances) => {
   };
 };
 
-export const toOneTimeResponse = (row: OneTimeRow, balances: Balances) => ({
+export const toOneTimeResponse = (
+  row: OneTimeRow,
+  balances: Balances,
+  items: PlanItemRow[],
+) => ({
   id: row.id,
   name: row.name,
   date: row.date,
@@ -60,6 +69,7 @@ export const toOneTimeResponse = (row: OneTimeRow, balances: Balances) => ({
   reminder_offsets: row.reminderOffsets,
   status: row.status,
   funding: toFunding(row, balances),
+  items: toApiItems(items),
 });
 
 export const findOwnedOneTime = async (
@@ -82,5 +92,6 @@ export const presentOneTime = async (
   planId: string,
 ) => {
   const row = await findOwnedOneTime(executor, userId, planId);
-  return toOneTimeResponse(row, await loadBalances(executor, userId));
+  const items = (await loadPlanItems(executor, "one-time", [planId])).get(planId) ?? [];
+  return toOneTimeResponse(row, await loadBalances(executor, userId), items);
 };

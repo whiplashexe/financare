@@ -5,6 +5,7 @@ import { recurringPlans } from "../db/schema/recurring.plans.js";
 import { users } from "../db/schema/users.js";
 import { PLAN_MESSAGE } from "../constants/response.message.js";
 import { ApiError } from "./api.error.util.js";
+import { loadPlanItems, toApiItems } from "./plan.item.util.js";
 import { type Frequency } from "./recurrence.util.js";
 
 export type PlanExecutor = Pick<typeof db, "select">;
@@ -18,6 +19,7 @@ export const planColumns = {
   type: recurringPlans.type,
   amount: recurringPlans.amount,
   frequency: recurringPlans.frequency,
+  interval: recurringPlans.interval,
   startDate: recurringPlans.startDate,
   endDate: recurringPlans.endDate,
   reminderOffsets: recurringPlans.reminderOffsets,
@@ -39,6 +41,7 @@ export type PlanRow = {
   type: "INCOME" | "OUTCOME" | "TRANSFER";
   amount: number;
   frequency: Frequency;
+  interval: number;
   startDate: string;
   endDate: string | null;
   reminderOffsets: number[];
@@ -56,6 +59,7 @@ export const toPlanResponse = (row: PlanRow) => ({
   account_id: row.accountId,
   category_id: row.categoryId,
   frequency: row.frequency,
+  interval: row.interval,
   start_date: row.startDate,
   end_date: row.endDate,
   reminder_offsets: row.reminderOffsets,
@@ -89,3 +93,18 @@ export const userToday = async (executor: PlanExecutor, userId: string) => {
 
   return row!.today;
 };
+
+export const presentPlans = async (executor: PlanExecutor, rows: PlanRow[]) => {
+  const items = await loadPlanItems(
+    executor,
+    "recurring",
+    rows.map((row) => row.id),
+  );
+  return rows.map((row) => ({
+    ...toPlanResponse(row),
+    items: toApiItems(items.get(row.id) ?? []),
+  }));
+};
+
+export const presentPlan = async (executor: PlanExecutor, row: PlanRow) =>
+  (await presentPlans(executor, [row]))[0]!;

@@ -11,11 +11,17 @@ export const advancePlan = async (
     id: string;
     startDate: string;
     frequency: Frequency;
+    interval: number;
     endDate: string | null;
   },
   resolvedDueDate: string,
 ) => {
-  const next = nextDueAfter(plan.startDate, plan.frequency, resolvedDueDate);
+  const next = nextDueAfter(
+    plan.startDate,
+    plan.frequency,
+    resolvedDueDate,
+    plan.interval,
+  );
   const ended = plan.endDate !== null && next > plan.endDate;
 
   await executor
