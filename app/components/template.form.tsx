@@ -22,7 +22,7 @@ import {
 import { itemsTotal } from '@/lib/transaction.schema';
 import { cn } from '@/lib/utils';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { View } from 'react-native';
 
@@ -61,7 +61,11 @@ export const TemplateForm = ({ template, accounts, categories, submitLabel, onSu
   const items = useWatch({ control, name: 'items' });
   const total = itemsTotal({ items });
 
+  const lastTotal = useRef(total);
+
   useEffect(() => {
+    if (total === lastTotal.current) return;
+    lastTotal.current = total;
     if (total > 0) setValue('amount', String(total), { shouldValidate: true });
   }, [total, setValue]);
 

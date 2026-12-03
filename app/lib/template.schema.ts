@@ -1,5 +1,5 @@
 import type { Template, TemplateInput } from '@/lib/api/templates';
-import { checkItems, fromTemplateItems, itemDraft, toItemInputs } from '@/lib/transaction.schema';
+import { checkItems, fromApiItems, itemDraft, toItemInputs } from '@/lib/transaction.schema';
 import z from 'zod';
 
 export const templateSchema = z
@@ -49,7 +49,7 @@ export const templateDefaults = ({ template }: { template?: Template }): Templat
   category_id: template?.category_id ?? '',
   location: template?.location ?? '',
   note: template?.note ?? '',
-  items: template ? fromTemplateItems({ items: template.items }) : [],
+  items: template ? fromApiItems({ items: template.items }) : [],
 });
 
 export const toTemplateInput = (values: TemplateValues): TemplateInput => {

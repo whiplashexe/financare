@@ -11,8 +11,12 @@ import { formatMoney } from '@/lib/format';
 import { greeting } from '@/lib/greeting';
 import { useAccounts } from '@/lib/hooks/use.accounts';
 import { useCategories } from '@/lib/hooks/use.categories';
+import { useOneTimePlans, useRecurringPlans } from '@/lib/hooks/use.plans';
+import { dayKeyOf } from '@/lib/day';
+import { prepareSummary } from '@/lib/plan.projection';
 import { useDashboard } from '@/lib/hooks/use.dashboard';
 import { Link } from 'expo-router';
+import { useMemo } from 'react';
 import { ActivityIndicator, Alert, RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -21,13 +25,27 @@ const HomeScreen = () => {
   const accounts = useAccounts();
   const dashboard = useDashboard();
   const categories = useCategories();
+  const recurringPlans = useRecurringPlans();
+  const oneTimePlans = useOneTimePlans();
   const space = useTabBarSpace();
   const hidden = user?.preferences.hide_balance ?? false;
+  const today = dayKeyOf({ date: new Date(), timeZone: user?.timezone });
+  const prepare = useMemo(
+    () =>
+      prepareSummary({
+        recurring: recurringPlans.data ?? [],
+        oneTime: oneTimePlans.data ?? [],
+        today,
+      }),
+    [recurringPlans.data, oneTimePlans.data, today]
+  );
   const refreshing = accounts.isRefetching || dashboard.isRefetching;
 
   const refresh = () => {
     accounts.refetch();
     dashboard.refetch();
+    recurringPlans.refetch();
+    oneTimePlans.refetch();
   };
 
   const toggleHidden = () =>
@@ -83,7 +101,11 @@ const HomeScreen = () => {
           <AccountCarousel accounts={accounts.data?.accounts ?? []} hidden={hidden} />
           <View className="px-6">
             {dashboard.data ? (
-              <MonthSummary summary={dashboard.data.month_summary} hidden={hidden} />
+              <MonthSummary
+                summary={dashboard.data.month_summary}
+                hidden={hidden}
+                prepare={prepare}
+              />
             ) : dashboard.error ? (
               <View className="items-center gap-3 rounded-3xl border border-border p-5">
                 <Text className="text-muted-foreground">Failed to load monthly summary</Text>

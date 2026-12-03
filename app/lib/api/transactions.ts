@@ -44,6 +44,53 @@ export type TransactionInput = {
   template_id?: string;
 };
 
+export type TransactionItem = {
+  name: string;
+  quantity: number;
+  unit: string | null;
+  total_price: number;
+  kind: 'ITEM' | 'TAX' | 'SERVICE';
+  rate: number | null;
+};
+
+export type TransactionImage = { id: string; url: string };
+
+export type Transaction = {
+  id: string;
+  type: TransactionType;
+  name: string;
+  amount: number;
+  date: string;
+  account_id: string;
+  to_account_id: string | null;
+  admin_fee: number | null;
+  category_id: string | null;
+  parent_transaction_id: string | null;
+  plan_id: string | null;
+  location: string | null;
+  note: string | null;
+  tags: string[];
+  source: 'MANUAL' | 'AUTO';
+  items: TransactionItem[];
+  items_total: number;
+  images: TransactionImage[];
+};
+
+export type TransactionUpdate = {
+  type: TransactionType;
+  name: string;
+  amount: number;
+  date: string;
+  account_id: string;
+  to_account_id: string | null;
+  admin_fee?: number;
+  category_id: string | null;
+  location: string | null;
+  note: string | null;
+  tags: string[];
+  items: TransactionItemInput[];
+};
+
 export type TransactionWarning = {
   code: 'NEGATIVE_BALANCE';
   account_id: string;
@@ -70,6 +117,21 @@ export const createTransaction = ({
     headers: { 'Idempotency-Key': idempotencyKey },
   });
 
+export type TransactionFilter = {
+  from?: string;
+  to?: string;
+  q?: string;
+  limit?: number;
+};
+
+export const listTransactions = ({ from, to, q, limit = 100 }: TransactionFilter) => {
+  const params = new URLSearchParams({ limit: String(limit) });
+  if (from) params.set('from', from);
+  if (to) params.set('to', to);
+  if (q) params.set('q', q);
+  return request<TransactionSummary[]>(`/transactions?${params.toString()}`);
+};
+
 export type LocationSuggestion = {
   location: string;
   count: number;
@@ -81,3 +143,18 @@ export const listLocations = ({ q, limit = 5 }: { q: string; limit?: number }) =
   if (q) params.set('q', q);
   return request<LocationSuggestion[]>(`/transactions/locations?${params.toString()}`);
 };
+
+export type UpdateTransactionResult = {
+  transaction: Transaction;
+  balances_after: Record<string, number>;
+  warnings: TransactionWarning[];
+};
+
+export const getTransaction = ({ id }: { id: string }) =>
+  request<Transaction>(`/transactions/${id}`);
+
+export const updateTransaction = ({ id, input }: { id: string; input: TransactionUpdate }) =>
+  request<UpdateTransactionResult>(`/transactions/${id}`, { method: 'PATCH', body: input });
+
+export const deleteTransaction = ({ id }: { id: string }) =>
+  request<void>(`/transactions/${id}`, { method: 'DELETE' });

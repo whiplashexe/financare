@@ -1,5 +1,11 @@
-import type { Template, TemplateItem } from '@/lib/api/templates';
-import type { TransactionInput, TransactionItemInput } from '@/lib/api/transactions';
+import type { Template } from '@/lib/api/templates';
+import type {
+  Transaction,
+  TransactionInput,
+  TransactionItem,
+  TransactionItemInput,
+  TransactionUpdate,
+} from '@/lib/api/transactions';
 import z from 'zod';
 
 export type ItemKind = 'ITEM' | 'TAX' | 'SERVICE';
@@ -111,7 +117,7 @@ export const toItemInputs = ({ items }: { items: ItemValues[] }): TransactionIte
         }
   );
 
-export const fromTemplateItems = ({ items }: { items: TemplateItem[] }): ItemValues[] =>
+export const fromApiItems = ({ items }: { items: TransactionItem[] }): ItemValues[] =>
   items.map((item) => ({
     kind: item.kind,
     name: item.name,
@@ -122,17 +128,33 @@ export const fromTemplateItems = ({ items }: { items: TemplateItem[] }): ItemVal
     rate: item.rate === null ? '' : String(item.rate),
   }));
 
+export const dateFromKey = ({ key }: { key?: string }) => {
+  const match = key?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return undefined;
+  const now = new Date();
+  const date = new Date(
+    Number(match[1]),
+    Number(match[2]) - 1,
+    Number(match[3]),
+    now.getHours(),
+    now.getMinutes()
+  );
+  return date.getTime() > now.getTime() ? now : date;
+};
+
 export const emptyTransaction = ({
   type,
   accountId,
+  date,
 }: {
   type: TransactionValues['type'];
   accountId: string;
+  date?: Date;
 }): TransactionValues => ({
   type,
   amount: '',
   name: '',
-  date: new Date(),
+  date: date ?? new Date(),
   account_id: accountId,
   to_account_id: '',
   admin_fee: '',
@@ -144,8 +166,14 @@ export const emptyTransaction = ({
   template_id: '',
 });
 
-export const templateToValues = ({ template }: { template: Template }): TransactionValues => ({
-  ...emptyTransaction({ type: template.type, accountId: template.account_id ?? '' }),
+export const templateToValues = ({
+  template,
+  date,
+}: {
+  template: Template;
+  date?: Date;
+}): TransactionValues => ({
+  ...emptyTransaction({ type: template.type, accountId: template.account_id ?? '', date }),
   amount: template.amount ? String(template.amount) : '',
   name: template.transaction_name,
   to_account_id: template.to_account_id ?? '',
@@ -153,9 +181,45 @@ export const templateToValues = ({ template }: { template: Template }): Transact
   location: template.location ?? '',
   note: template.note ?? '',
   tags: template.tags,
-  items: fromTemplateItems({ items: template.items }),
+  items: fromApiItems({ items: template.items }),
   template_id: template.id,
 });
+
+export const transactionToValues = ({
+  transaction,
+}: {
+  transaction: Transaction;
+}): TransactionValues => ({
+  ...emptyTransaction({ type: transaction.type, accountId: transaction.account_id }),
+  amount: String(transaction.amount),
+  name: transaction.name,
+  date: new Date(transaction.date),
+  to_account_id: transaction.to_account_id ?? '',
+  admin_fee: transaction.admin_fee ? String(transaction.admin_fee) : '',
+  category_id: transaction.category_id ?? '',
+  items: fromApiItems({ items: transaction.items }),
+  location: transaction.location ?? '',
+  note: transaction.note ?? '',
+  tags: transaction.tags,
+});
+
+export const toTransactionUpdate = (values: TransactionValues): TransactionUpdate => {
+  const isTransfer = values.type === 'TRANSFER';
+  return {
+    type: values.type,
+    name: values.name,
+    amount: Number(values.amount),
+    date: values.date.toISOString(),
+    account_id: values.account_id,
+    to_account_id: isTransfer ? values.to_account_id : null,
+    ...(isTransfer ? { admin_fee: Number(values.admin_fee || 0) } : {}),
+    category_id: !isTransfer && values.category_id ? values.category_id : null,
+    location: values.location || null,
+    note: values.note || null,
+    tags: values.tags,
+    items: isTransfer ? [] : toItemInputs({ items: values.items }),
+  };
+};
 
 export const emptyItem = (): ItemValues => ({
   kind: 'ITEM',

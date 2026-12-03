@@ -1,5 +1,6 @@
 import {
   createTemplate,
+  createTemplateFromTransaction,
   deleteTemplate,
   getTemplate,
   listTemplates,
@@ -34,6 +35,9 @@ const useTemplateMutation = <TInput, TResult>(mutationFn: (input: TInput) => Pro
 };
 
 export const useCreateTemplate = () => useTemplateMutation(createTemplate);
+
+export const useCreateTemplateFromTransaction = () =>
+  useTemplateMutation(createTemplateFromTransaction);
 
 export const useUpdateTemplate = () => useTemplateMutation(updateTemplate);
 

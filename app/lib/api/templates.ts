@@ -54,6 +54,18 @@ export const getTemplate = ({ id }: { id: string }) => request<Template>(`/templ
 export const createTemplate = (input: TemplateInput) =>
   request<Template>('/templates', { method: 'POST', body: input });
 
+export const createTemplateFromTransaction = ({
+  name,
+  sourceTransactionId,
+}: {
+  name: string;
+  sourceTransactionId: string;
+}) =>
+  request<Template>('/templates', {
+    method: 'POST',
+    body: { name, source_transaction_id: sourceTransactionId },
+  });
+
 export const updateTemplate = ({ id, input }: { id: string; input: TemplateInput }) =>
   request<Template>(`/templates/${id}`, { method: 'PATCH', body: input });
 

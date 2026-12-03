@@ -8,6 +8,7 @@ import { useAccounts } from '@/lib/hooks/use.accounts';
 import { useCategories } from '@/lib/hooks/use.categories';
 import { newIdempotencyKey, useRecordTemplate, useTemplates } from '@/lib/hooks/use.templates';
 import { useCreateTransaction } from '@/lib/hooks/use.transactions';
+import { dateFromKey, toTransactionInput } from '@/lib/transaction.schema';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef } from 'react';
 import { ActivityIndicator, Alert, View } from 'react-native';
@@ -16,7 +17,7 @@ const TYPES: TransactionType[] = ['INCOME', 'OUTCOME', 'TRANSFER'];
 
 const NewTransaction = () => {
   const router = useRouter();
-  const params = useLocalSearchParams<{ type?: string }>();
+  const params = useLocalSearchParams<{ type?: string; date?: string }>();
   const accounts = useAccounts();
   const categories = useCategories();
   const templates = useTemplates();
@@ -32,6 +33,7 @@ const NewTransaction = () => {
   };
 
   const initialType = TYPES.find((type) => type === params.type);
+  const initialDate = useRef(dateFromKey({ key: params.date })).current;
 
   if (accounts.isPending) {
     return (
@@ -59,6 +61,7 @@ const NewTransaction = () => {
         accounts={activeAccounts}
         categories={categories.data ?? []}
         initialType={initialType}
+        initialDate={initialDate}
         submitLabel="Save"
         templates={templates.data ?? []}
         onRecordTemplate={async (template) => {
@@ -75,9 +78,9 @@ const NewTransaction = () => {
             return 'incomplete';
           }
         }}
-        onSubmit={async (input) => {
+        onSubmit={async (values) => {
           const result = await create.mutateAsync({
-            input,
+            input: toTransactionInput(values),
             idempotencyKey: idempotencyKey.current,
           });
           finish(result);

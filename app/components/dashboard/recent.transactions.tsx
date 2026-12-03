@@ -8,7 +8,7 @@ import type { TransactionSummary } from '@/lib/api/transactions';
 import { formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Camera01Icon } from '@hugeicons/core-free-icons';
-import { Link } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 const dayKey = ({ date, timeZone }: { date: Date; timeZone?: string }) =>
@@ -30,7 +30,7 @@ const formatWhen = ({ value, timeZone }: { value: string; timeZone?: string }) =
   ).format(date);
 };
 
-const signedAmount = ({
+export const signedAmount = ({
   transaction,
   hidden,
 }: {
@@ -43,7 +43,7 @@ const signedAmount = ({
   return money;
 };
 
-const AMOUNT_CLASS: Record<TransactionSummary['type'], string> = {
+export const AMOUNT_CLASS: Record<TransactionSummary['type'], string> = {
   INCOME: 'text-emerald-600 dark:text-emerald-400',
   OUTCOME: 'text-foreground',
   TRANSFER: 'text-muted-foreground',
@@ -66,6 +66,7 @@ const TransactionRow = ({
   timeZone,
   first,
 }: RowProps) => {
+  const router = useRouter();
   const icon =
     transaction.type === 'TRANSFER'
       ? TYPE_FALLBACK_ICON.TRANSFER
@@ -77,7 +78,16 @@ const TransactionRow = ({
       : `${accountName(transaction.account_id)} · ${formatWhen({ value: transaction.date, timeZone })}`;
 
   return (
-    <View className={cn('flex-row items-center gap-3 p-4', !first && 'border-t border-border')}>
+    <Pressable
+      onPress={() =>
+        router.push({ pathname: '/transaction-detail', params: { id: transaction.id } })
+      }
+      accessibilityRole="button"
+      accessibilityLabel={transaction.name}
+      className={cn(
+        'flex-row items-center gap-3 p-4 active:bg-accent',
+        !first && 'border-t border-border'
+      )}>
       <View className="h-12 w-12 items-center justify-center rounded-xl bg-muted">
         <HugeIcon icon={icon} size={22} />
       </View>
@@ -107,7 +117,7 @@ const TransactionRow = ({
           </View>
         ) : null}
       </View>
-    </View>
+    </Pressable>
   );
 };
 

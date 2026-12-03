@@ -13,18 +13,17 @@ import type { Account } from '@/lib/api/accounts';
 import type { Category } from '@/lib/api/categories';
 import { applyApiError } from '@/lib/api/form.errors';
 import type { Template } from '@/lib/api/templates';
-import type { TransactionInput, TransactionType } from '@/lib/api/transactions';
+import type { TransactionType } from '@/lib/api/transactions';
 import { formatMoney } from '@/lib/format';
 import {
   emptyTransaction,
   itemsTotal,
   templateToValues,
-  toTransactionInput,
   transactionSchema,
   type TransactionValues,
 } from '@/lib/transaction.schema';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Alert, View } from 'react-native';
 
@@ -44,8 +43,11 @@ type Props = {
   accounts: Account[];
   categories: Category[];
   initialType?: TransactionType;
+  initialDate?: Date;
   submitLabel: string;
-  onSubmit: (input: TransactionInput) => Promise<unknown>;
+  onSubmit: (values: TransactionValues) => Promise<unknown>;
+  initialValues?: TransactionValues;
+  editing?: boolean;
   templates?: Template[];
   onRecordTemplate?: (template: Template) => Promise<'done' | 'incomplete'>;
 };
@@ -54,8 +56,11 @@ export const TransactionForm = ({
   accounts,
   categories,
   initialType = 'OUTCOME',
+  initialDate,
   submitLabel,
   onSubmit,
+  initialValues,
+  editing = false,
   templates,
   onRecordTemplate,
 }: Props) => {
@@ -71,7 +76,9 @@ export const TransactionForm = ({
     formState: { isSubmitting },
   } = useForm<TransactionValues>({
     resolver: zodResolver(transactionSchema),
-    defaultValues: emptyTransaction({ type: initialType, accountId: accounts[0]?.id ?? '' }),
+    defaultValues:
+      initialValues ??
+      emptyTransaction({ type: initialType, accountId: accounts[0]?.id ?? '', date: initialDate }),
   });
 
   const type = watch('type');
@@ -83,7 +90,11 @@ export const TransactionForm = ({
   const total = itemsTotal({ items });
   const hasItems = !isTransfer && items.length > 0 && total > 0;
 
+  const lastTotal = useRef(total);
+
   useEffect(() => {
+    if (total === lastTotal.current) return;
+    lastTotal.current = total;
     if (total > 0) setValue('amount', String(total), { shouldValidate: true });
   }, [total, setValue]);
 
@@ -95,12 +106,12 @@ export const TransactionForm = ({
 
   const applyTemplate = (template: Template) => {
     setFormError(null);
-    reset(templateToValues({ template }));
+    reset(templateToValues({ template, date: initialDate }));
   };
 
   const selectTemplate = (template: Template) => {
     if (template.id === templateId) {
-      reset(emptyTransaction({ type, accountId: accounts[0]?.id ?? '' }));
+      reset(emptyTransaction({ type, accountId: accounts[0]?.id ?? '', date: initialDate }));
       return;
     }
     if (template.missing.length || !onRecordTemplate) {
@@ -126,7 +137,7 @@ export const TransactionForm = ({
 
   const submit = handleSubmit(async (values) => {
     setFormError(null);
-    if (values.type === 'TRANSFER') {
+    if (!editing && values.type === 'TRANSFER') {
       const source = accounts.find((account) => account.id === values.account_id);
       const total = Number(values.amount) + Number(values.admin_fee || 0);
       if (source && total > source.current_balance) {
@@ -135,7 +146,7 @@ export const TransactionForm = ({
       }
     }
     try {
-      await onSubmit(toTransactionInput(values));
+      await onSubmit(values);
     } catch (e) {
       setFormError(
         applyApiError(e, setError, [
