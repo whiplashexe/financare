@@ -16,6 +16,11 @@ const AppLayout = () => {
         <Stack.Screen name="template-form" options={{ presentation: 'modal' }} />
         <Stack.Screen name="plan-form" options={{ presentation: 'modal' }} />
         <Stack.Screen name="plan-detail" />
+        <Stack.Screen name="plan-record" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="edit-profile" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="notification-settings" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="change-password" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="trash" />
       </Stack>
     </OnBoardingProvider>
   );

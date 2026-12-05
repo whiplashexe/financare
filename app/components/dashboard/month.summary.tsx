@@ -48,6 +48,12 @@ export const MonthSummary = ({ summary, hidden, prepare }: Props) => (
         hidden={hidden}
         className="text-emerald-600 dark:text-emerald-400"
       />
+      <Column
+        label="Outcome"
+        amount={summary.outcome}
+        hidden={hidden}
+        className="text-rose-600 dark:text-rose-400"
+      />
     </View>
     {prepare && (prepare.thisMonth.count > 0 || prepare.nextMonth.count > 0) ? (
       <View className="gap-3 border-t border-border pt-4">

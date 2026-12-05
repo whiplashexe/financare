@@ -18,6 +18,7 @@ import {
 } from '@/lib/api/plans';
 import { accountKey } from '@/lib/hooks/use.accounts';
 import { dashboardKey } from '@/lib/hooks/use.dashboard';
+import { reportKey } from '@/lib/hooks/use.reports';
 import { transactionKey } from '@/lib/hooks/use.transactions';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -59,6 +60,7 @@ const usePlanMutation = <TInput, TResult>(
               queryClient.invalidateQueries({ queryKey: transactionKey }),
               queryClient.invalidateQueries({ queryKey: accountKey }),
               queryClient.invalidateQueries({ queryKey: dashboardKey }),
+              queryClient.invalidateQueries({ queryKey: reportKey }),
             ]
           : []),
       ]),

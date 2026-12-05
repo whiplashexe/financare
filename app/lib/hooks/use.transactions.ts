@@ -4,11 +4,15 @@ import {
   getTransaction,
   listLocations,
   listTransactions,
+  listTrash,
+  purgeTransaction,
+  restoreTransaction,
   type TransactionFilter,
   updateTransaction,
 } from '@/lib/api/transactions';
 import { accountKey } from '@/lib/hooks/use.accounts';
 import { dashboardKey } from '@/lib/hooks/use.dashboard';
+import { reportKey } from '@/lib/hooks/use.reports';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 export const transactionKey = ['transactions'] as const;
@@ -20,6 +24,7 @@ const refreshMoney = (queryClient: ReturnType<typeof useQueryClient>) =>
     queryClient.invalidateQueries({ queryKey: transactionKey }),
     queryClient.invalidateQueries({ queryKey: accountKey }),
     queryClient.invalidateQueries({ queryKey: dashboardKey }),
+    queryClient.invalidateQueries({ queryKey: reportKey }),
   ]);
 
 export const useTransactions = ({
@@ -70,6 +75,7 @@ export const useCreateTransaction = () => {
         queryClient.invalidateQueries({ queryKey: transactionKey }),
         queryClient.invalidateQueries({ queryKey: accountKey }),
         queryClient.invalidateQueries({ queryKey: dashboardKey }),
+        queryClient.invalidateQueries({ queryKey: reportKey }),
       ]),
   });
 };
@@ -82,3 +88,26 @@ export const useLocationSuggestions = ({ q, enabled }: { q: string; enabled: boo
     placeholderData: keepPreviousData,
     staleTime: 60_000,
   });
+
+export const trashKey = [...transactionKey, 'trash'] as const;
+
+export const useTrash = () => useQuery({ queryKey: trashKey, queryFn: listTrash });
+
+export const useRestoreTransaction = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: restoreTransaction,
+    onSuccess: () => refreshMoney(queryClient),
+  });
+};
+
+export const usePurgeTransaction = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: purgeTransaction,
+    onSuccess: (_, { id }) => {
+      queryClient.removeQueries({ queryKey: detailKey({ id }) });
+      return queryClient.invalidateQueries({ queryKey: trashKey });
+    },
+  });
+};

@@ -104,18 +104,27 @@ export const pauseRecurringPlan = ({ id }: { id: string }) =>
 export const resumeRecurringPlan = ({ id }: { id: string }) =>
   request<RecurringPlan>(`/recurring-plans/${id}/resume`, { method: 'POST', body: {} });
 
+export type RecordInput = {
+  amount: number;
+  date: string;
+  account_id: string;
+  items: TransactionItemInput[];
+};
+
 export const confirmOccurrence = ({
   id,
   dueDate,
   idempotencyKey,
+  input,
 }: {
   id: string;
   dueDate: string;
   idempotencyKey: string;
+  input: RecordInput;
 }) =>
   request<CreateTransactionResult & { next_due_date: string | null }>(
     `/recurring-plans/${id}/occurrences/${dueDate}/confirm`,
-    { method: 'POST', body: {}, headers: { 'Idempotency-Key': idempotencyKey } }
+    { method: 'POST', body: input, headers: { 'Idempotency-Key': idempotencyKey } }
   );
 
 export const skipOccurrence = ({ id, dueDate }: { id: string; dueDate: string }) =>
@@ -144,11 +153,16 @@ export const cancelOneTimePlan = ({ id }: { id: string }) =>
 export const completeOneTimePlan = ({
   id,
   createTransaction,
+  input,
 }: {
   id: string;
   createTransaction: boolean;
+  input?: RecordInput;
 }) =>
-  request<{ plan: OneTimePlan }>(`/one-time-plans/${id}/complete`, {
-    method: 'POST',
-    body: { create_transaction: createTransaction },
-  });
+  request<{ plan: OneTimePlan } & Partial<CreateTransactionResult>>(
+    `/one-time-plans/${id}/complete`,
+    {
+      method: 'POST',
+      body: { create_transaction: createTransaction, ...(createTransaction ? input : {}) },
+    }
+  );

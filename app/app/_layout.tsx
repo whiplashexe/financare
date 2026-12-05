@@ -17,6 +17,7 @@ import {
   SpaceGrotesk_700Bold,
 } from '@expo-google-fonts/space-grotesk';
 import { useFonts } from 'expo-font';
+import { loadAppearance } from '@/lib/appearance';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -52,7 +53,11 @@ const RootNavigator = () => {
 };
 
 const RootLayout = () => {
-  const { colorScheme } = useColorScheme();
+  const { colorScheme, setColorScheme } = useColorScheme();
+
+  useEffect(() => {
+    loadAppearance().then(setColorScheme);
+  }, [setColorScheme]);
 
   return (
     <QueryClientProvider client={queryClient}>

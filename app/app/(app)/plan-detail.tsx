@@ -15,7 +15,6 @@ import { useCategories } from '@/lib/hooks/use.categories';
 import {
   useCancelOneTimePlan,
   useCompleteOneTimePlan,
-  useConfirmOccurrence,
   useDeleteOneTimePlan,
   useDeleteRecurringPlan,
   useOneTimePlan,
@@ -24,10 +23,9 @@ import {
   useResumeRecurringPlan,
   useSkipOccurrence,
 } from '@/lib/hooks/use.plans';
-import { newIdempotencyKey } from '@/lib/hooks/use.templates';
 import { offsetLabel, repeatLabel } from '@/lib/plan.schema';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useRef, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -104,7 +102,6 @@ const PlanDetail = () => {
   const categories = useCategories();
   const hidden = user?.preferences.hide_balance ?? false;
   const today = dayKeyOf({ date: new Date(), timeZone: user?.timezone });
-  const confirmKey = useRef(newIdempotencyKey());
 
   const accountName = (accountId: string | null) =>
     accountId
@@ -139,7 +136,6 @@ const PlanDetail = () => {
         accounts={accounts.data?.accounts ?? []}
         categories={categories.data ?? []}
         timeZone={user?.timezone}
-        confirmKey={confirmKey}
         onClose={() => router.back()}
       />
     ) : (
@@ -182,51 +178,29 @@ const RecurringBody = ({
   accounts,
   categories,
   timeZone,
-  confirmKey,
   onClose,
 }: SharedProps & {
   plan: RecurringPlanDetail;
   categoryName: (id: string | null) => string | null;
-  confirmKey: { current: string };
 }) => {
   const router = useRouter();
-  const confirm = useConfirmOccurrence();
   const skip = useSkipOccurrence();
   const pause = usePauseRecurringPlan();
   const resume = useResumeRecurringPlan();
   const remove = useDeleteRecurringPlan();
   const income = plan.type === 'INCOME';
   const due = plan.next_due_date;
-  const busy = confirm.isPending || skip.isPending || pause.isPending || resume.isPending;
+  const busy = skip.isPending || pause.isPending || resume.isPending;
   const frequency = repeatLabel({ frequency: plan.frequency, interval: plan.interval });
 
   const fail = (e: unknown) => Alert.alert('Failed', errorMessage(e));
 
   const confirmDue = () => {
     if (!due) return;
-    Alert.alert(
-      income ? 'Already received?' : 'Already paid?',
-      `Record ${formatMoney({ amount: plan.amount, hidden: false })} for ${formatDayKey({ key: due })}.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Record',
-          onPress: () =>
-            confirm.mutate(
-              { id: plan.id, dueDate: due, idempotencyKey: confirmKey.current },
-              {
-                onSuccess: (result) => {
-                  confirmKey.current = newIdempotencyKey();
-                  if (result.warnings?.some((warning) => warning.code === 'NEGATIVE_BALANCE')) {
-                    Alert.alert('Recorded', 'The account balance is now below zero.');
-                  }
-                },
-                onError: fail,
-              }
-            ),
-        },
-      ]
-    );
+    router.push({
+      pathname: '/plan-record',
+      params: { id: plan.id, kind: 'recurring', dueDate: due },
+    });
   };
 
   const skipDue = () => {
@@ -395,30 +369,18 @@ const OneTimeBody = ({
 
   const fail = (e: unknown) => Alert.alert('Failed', errorMessage(e));
 
-  const finish = ({ createTransaction }: { createTransaction: boolean }) =>
-    complete.mutate(
-      { id: plan.id, createTransaction },
-      {
-        onError: (e) => {
-          const missing =
-            e instanceof ApiError && e.status === 422 && createTransaction
-              ? 'Choose a source account first by editing this plan.'
-              : errorMessage(e);
-          Alert.alert('Failed', missing);
-        },
-      }
-    );
+  const markDone = () =>
+    complete.mutate({ id: plan.id, createTransaction: false }, { onError: fail });
+
+  const recordOutcome = () =>
+    router.push({ pathname: '/plan-record', params: { id: plan.id, kind: 'one-time' } });
 
   const askComplete = () =>
-    Alert.alert(
-      'Complete plan',
-      `Record an outcome of ${formatMoney({ amount: plan.target_amount, hidden: false })}?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Just mark done', onPress: () => finish({ createTransaction: false }) },
-        { text: 'Record outcome', onPress: () => finish({ createTransaction: true }) },
-      ]
-    );
+    Alert.alert('Complete plan', 'Record the outcome as a transaction, or just mark it done?', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Just mark done', onPress: markDone },
+      { text: 'Record outcome', onPress: recordOutcome },
+    ]);
 
   const askCancel = () =>
     Alert.alert('Cancel plan', `Cancel "${plan.name}"? Reminders will stop.`, [

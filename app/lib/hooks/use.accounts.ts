@@ -1,5 +1,6 @@
 import { archiveAccount, createAccount, listAccounts } from '@/lib/api/accounts';
 import { dashboardKey } from '@/lib/hooks/use.dashboard';
+import { reportKey } from '@/lib/hooks/use.reports';
 import { queryClient } from '@/lib/query';
 import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -9,6 +10,7 @@ const refreshAccountData = (queryClient: QueryClient) =>
   Promise.all([
     queryClient.invalidateQueries({ queryKey: accountKey }),
     queryClient.invalidateQueries({ queryKey: dashboardKey }),
+    queryClient.invalidateQueries({ queryKey: reportKey }),
   ]);
 
 export const useAccounts = () => useQuery({ queryKey: accountKey, queryFn: listAccounts });

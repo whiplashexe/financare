@@ -12,7 +12,14 @@ import * as Device from 'expo-device';
 import { request, restoreSession, setSessionLostHandler } from '@/lib/api/client';
 import { tokens } from '@/lib/auth/token.store';
 import { queryClient } from '@/lib/query';
-import { updatePreferences } from '@/lib/api/profile';
+import {
+  logoutAllSessions,
+  updateNotificationPreferences,
+  updatePreferences,
+  updateProfile,
+  type NotificationPreferences,
+  type ProfileInput,
+} from '@/lib/api/profile';
 
 export type User = {
   id: string;
@@ -52,6 +59,9 @@ type AuthContextValue = {
   }) => Promise<void>;
   signOut: () => Promise<void>;
   setHideBalance: ({ hide }: { hide: boolean }) => Promise<void>;
+  saveProfile: (input: ProfileInput) => Promise<void>;
+  saveNotifications: (input: NotificationPreferences) => Promise<void>;
+  signOutAll: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -164,9 +174,46 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   }, []);
 
+  const saveProfile = useCallback(async (input: ProfileInput) => {
+    const updated = await updateProfile(input);
+    setUser(updated);
+    if (input.timezone) await queryClient.invalidateQueries();
+  }, []);
+
+  const saveNotifications = useCallback(async (input: NotificationPreferences) => {
+    const updated = await updateNotificationPreferences(input);
+    setUser((current) => (current ? { ...current, notification_preferences: updated } : current));
+  }, []);
+
+  const signOutAll = useCallback(async () => {
+    await logoutAllSessions();
+    await tokens.clear();
+    markedSignedOut();
+  }, [markedSignedOut]);
+
   const value = useMemo(
-    () => ({ status, user, signIn, signUp, signOut, setHideBalance }),
-    [status, user, signIn, signUp, signOut, setHideBalance]
+    () => ({
+      status,
+      user,
+      signIn,
+      signUp,
+      signOut,
+      setHideBalance,
+      saveProfile,
+      saveNotifications,
+      signOutAll,
+    }),
+    [
+      status,
+      user,
+      signIn,
+      signUp,
+      signOut,
+      setHideBalance,
+      saveProfile,
+      saveNotifications,
+      signOutAll,
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
