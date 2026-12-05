@@ -68,6 +68,7 @@ export class RecurringValidation {
       amount: amount.optional(),
       date: instant.optional(),
       account_id: id.optional(),
+      items: z.array(item).max(100).optional(),
     })
     .strict()
     .default({});

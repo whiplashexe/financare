@@ -58,11 +58,12 @@ export class OneTimeValidation {
         .optional(),
       account_id: id.optional(),
       date: instant.optional(),
+      items: z.array(item).max(100).optional(),
     })
     .strict()
     .superRefine((value, ctx) => {
       if (value.create_transaction) return;
-      for (const field of ["amount", "account_id", "date"] as const) {
+      for (const field of ["amount", "account_id", "date", "items"] as const) {
         if (value[field] !== undefined) {
           ctx.addIssue({
             code: "custom",

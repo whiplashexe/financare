@@ -65,9 +65,11 @@ export const completeOneTime = async ({
         location: plan.location,
         note: plan.note,
         plan_id: plan.id,
-        items: toTransactionItems(
-          (await loadPlanItems(tx, "one-time", [plan.id])).get(plan.id) ?? [],
-        ),
+        items:
+          input.items ??
+          toTransactionItems(
+            (await loadPlanItems(tx, "one-time", [plan.id])).get(plan.id) ?? [],
+          ),
       });
       if (!parsed.success) throw parsed.error;
 

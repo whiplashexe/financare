@@ -101,9 +101,11 @@ export const confirmOccurrence = async ({
       account_id: input.account_id ?? plan.accountId,
       category_id: plan.categoryId,
       plan_id: plan.id,
-      items: toTransactionItems(
-        (await loadPlanItems(tx, "recurring", [plan.id])).get(plan.id) ?? [],
-      ),
+      items:
+        input.items ??
+        toTransactionItems(
+          (await loadPlanItems(tx, "recurring", [plan.id])).get(plan.id) ?? [],
+        ),
     });
     if (!parsed.success) throw parsed.error;
 

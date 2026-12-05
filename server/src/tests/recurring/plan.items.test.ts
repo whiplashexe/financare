@@ -174,6 +174,39 @@ describe("recurring plan items", () => {
     expect(transaction.items_total).toBe(33_000);
   });
 
+  it("confirming with items replaces the default items for that transaction only", async () => {
+    const user = await newUser();
+    const account = await createAccount(user);
+    const start = dayInJakarta(0);
+    const { data } = await makeRecurring(user, account.id, { items: LINES, start_date: start });
+
+    const res = await call("POST", `/recurring-plans/${data.id}/occurrences/${start}/confirm`, user, {
+      amount: 90_000,
+      items: [{ name: "Oil change", total_price: 90_000 }],
+    });
+    const json = await res.json();
+    const transaction = await transactionOf(user, json.data.transaction.id);
+    const plan = (await (await call("GET", `/recurring-plans/${data.id}`, user)).json()).data;
+
+    expect(res.status).toBe(201);
+    expect(transaction.amount).toBe(90_000);
+    expect(transaction.items.map((item: any) => item.name)).toEqual(["Oil change"]);
+    expect(plan.items).toEqual(EXPECTED);
+  });
+
+  it("400: confirm rejects invalid items", async () => {
+    const user = await newUser();
+    const account = await createAccount(user);
+    const start = dayInJakarta(0);
+    const { data } = await makeRecurring(user, account.id, { start_date: start });
+
+    const res = await call("POST", `/recurring-plans/${data.id}/occurrences/${start}/confirm`, user, {
+      items: [{ name: "", total_price: 1 }],
+    });
+
+    expect(res.status).toBe(400);
+  });
+
   it("a later change to the plan items does not touch past transactions", async () => {
     const user = await newUser();
     const account = await createAccount(user);
@@ -289,6 +322,35 @@ describe("one-time plan items", () => {
     expect(res.status).toBe(200);
     expect(transaction.items.map((item: any) => item.name)).toEqual(["Rice", "Service"]);
     expect(transaction.amount).toBe(33_000);
+  });
+
+  it("completing with items replaces the default items for that transaction only", async () => {
+    const user = await newUser();
+    const account = await createAccount(user);
+    const { data } = await makeOneTime(user, { items: LINES, source_account_id: account.id });
+
+    const res = await call("POST", `/one-time-plans/${data.id}/complete`, user, {
+      create_transaction: true,
+      amount: 50_000,
+      items: [{ name: "Cake", total_price: 50_000 }],
+    });
+    const json = await res.json();
+    const transaction = await transactionOf(user, json.data.transaction.id);
+
+    expect(res.status).toBe(200);
+    expect(transaction.amount).toBe(50_000);
+    expect(transaction.items.map((item: any) => item.name)).toEqual(["Cake"]);
+  });
+
+  it("400: items without create_transaction are rejected", async () => {
+    const user = await newUser();
+    const { data } = await makeOneTime(user);
+
+    const res = await call("POST", `/one-time-plans/${data.id}/complete`, user, {
+      items: [{ name: "Cake", total_price: 1 }],
+    });
+
+    expect(res.status).toBe(400);
   });
 
   it("deleting the plan removes its items", async () => {
