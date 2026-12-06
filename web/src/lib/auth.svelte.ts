@@ -1,0 +1,51 @@
+import * as api from '#lib/api/auth.js';
+import { restoreSession, setSessionLostHandler } from '#lib/api/client.js';
+import { setAccessToken } from '#lib/api/token.js';
+
+type Status = 'loading' | 'signedIn' | 'signedOut';
+
+class AuthStore {
+	status = $state<Status>('loading');
+	user = $state<api.User | null>(null);
+
+	constructor() {
+		setSessionLostHandler(() => this.clear());
+	}
+
+	private clear() {
+		setAccessToken(null);
+		this.user = null;
+		this.status = 'signedOut';
+	}
+
+	private async load() {
+		this.user = await api.getProfile();
+		this.status = 'signedIn';
+	}
+
+	async restore() {
+		try {
+			await restoreSession();
+			await this.load();
+		} catch {
+			this.clear();
+		}
+	}
+
+	async signIn(input: { email: string; password: string }) {
+		await api.login(input);
+		await this.load();
+	}
+
+	async signUp(input: { name: string; email: string; password: string }) {
+		await api.register(input);
+		await this.load();
+	}
+
+	async signOut() {
+		await api.logout().catch(() => {});
+		this.clear();
+	}
+}
+
+export const auth = new AuthStore();
