@@ -67,9 +67,15 @@ export class UserValidation {
     })
     .strict();
 
-  static REFRESH = z.object({ refresh_token: refreshToken }).strict();
+  static REFRESH = z
+    .object({ refresh_token: refreshToken.optional() })
+    .strict()
+    .default({});
 
-  static LOGOUT = z.object({ refresh_token: refreshToken }).strict();
+  static LOGOUT = z
+    .object({ refresh_token: refreshToken.optional() })
+    .strict()
+    .default({});
 
   static FORGOT_PASSWORD = z.object({ email }).strict();
 
@@ -83,7 +89,7 @@ export class UserValidation {
 
 export type RegisterInput = z.infer<typeof UserValidation.REGISTER>;
 export type LoginInput = z.infer<typeof UserValidation.LOGIN>;
-export type RefreshInput = z.infer<typeof UserValidation.REFRESH>;
-export type LogoutInput = z.infer<typeof UserValidation.LOGOUT>;
+export type RefreshInput = { refresh_token: string };
+export type LogoutInput = { refresh_token: string };
 export type ForgotPasswordInput = z.infer<typeof UserValidation.FORGOT_PASSWORD>;
 export type ResetPasswordInput = z.infer<typeof UserValidation.RESET_PASSWORD>;

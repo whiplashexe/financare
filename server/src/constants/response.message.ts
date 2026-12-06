@@ -39,6 +39,8 @@ export const AUTH_MESSAGE = {
     "If the email is registered, a password reset link has been sent",
   RESET_TOKEN_INVALID: "Reset token is invalid or has expired",
   TOKEN_REFRESHED_INVALID: "Refresh token is invalid",
+  REFRESH_TOKEN_REQUIRED: "refresh_token is required",
+  CSRF_HEADER_MISSING: "Missing X-Requested-With header",
   PASSWORD_RESET_SUCCESS: "Password has been reset successfully",
   EMAIL_VERIFIED: "Email verified successfully",
   VERIFICATION_SENT: "Verification email has been sent",

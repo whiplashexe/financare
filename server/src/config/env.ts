@@ -17,6 +17,10 @@ const envSchema = z.object({
   CLOUDINARY_API_KEY: z.string().min(1),
   CLOUDINARY_API_SECRET: z.string().min(1),
 
+  WEB_ORIGINS: z.string().optional(),
+  COOKIE_SAME_SITE: z.enum(["strict", "lax", "none"]).default("strict"),
+  COOKIE_DOMAIN: z.string().optional(),
+
   CRON_SECRET: z.string().optional(),
   FCM_SERVICE_ACCOUNT: z.string().optional(),
   RESEND_API_KEY: z.string().optional(),

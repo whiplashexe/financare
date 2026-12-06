@@ -100,7 +100,7 @@ Notes:
 | POST   | `/auth/forgot-password` | 🔓     | Send reset email                 |
 | POST   | `/auth/reset-password`  | 🔓     | Set a new password with a token  |
 
-This section describes the mobile contract. Token delivery for a future web client (cookie-based refresh token) is described in [Token delivery per client type](#token-delivery-per-client-type).
+This section describes the mobile contract. The web client uses the same endpoints with a cookie-based refresh token, described in [Token delivery per client type](#token-delivery-per-client-type).
 
 ### POST `/auth/register`
 
@@ -150,7 +150,7 @@ Request: `{ "email", "password", "device" }`. Response `200`: same as register. 
 
 ### POST `/auth/refresh`
 
-Request: `{ "refresh_token": "rt_..." }`. Response `200`: `{ "access_token", "access_expires_in", "refresh_token" }` (no `user` object). The old token is revoked and the new one joins the same `family_id`; its 30-day lifetime restarts at each rotation.
+Request: `{ "refresh_token": "rt_..." }` (a web client sends `{}` and the cookie instead). Response `200`: `{ "access_token", "access_expires_in", "refresh_token" }` (no `user` object; for a web client the token is in the cookie and not in the body). The old token is revoked and the new one joins the same `family_id`; its 30-day lifetime restarts at each rotation.
 
 Errors:
 
@@ -162,7 +162,7 @@ Two simultaneous refreshes with the same token are treated as reuse: one succeed
 
 ### POST `/auth/logout`
 
-Request: `{ "refresh_token" }`. Response `204`, always: unknown, already revoked, and repeated tokens all return `204` so the endpoint reveals nothing. Revokes every token of the same `family_id` (this device's session), even if the given token was already rotated. Other devices keep their sessions. Same 30 requests/minute/IP limit as refresh.
+Request: `{ "refresh_token" }` (a web client sends `{}` and the cookie instead). Response `204`, always: unknown, already revoked, and repeated tokens all return `204` so the endpoint reveals nothing. Revokes every token of the same `family_id` (this device's session), even if the given token was already rotated. Other devices keep their sessions. Same 30 requests/minute/IP limit as refresh.
 
 ### POST `/auth/logout-all`
 
@@ -178,23 +178,24 @@ Request: `{ "token", "new_password" }` (password 8 to 128 characters). Response 
 
 ### Token delivery per client type
 
-The MVP client is the React Native app, so the contract above delivers `refresh_token` in the JSON body. A web client is planned for later (post-MVP); it must not change the core token logic (hashed storage, rotation, `family_id`, reuse detection), only how the token is handed over.
+The contract above delivers `refresh_token` in the JSON body, which is what the React Native app uses. The web client is served by the same endpoints and does not change the core token logic (hashed storage, rotation, `family_id`, reuse detection), only how the token is handed over. Built.
 
-| | Mobile (MVP) | Web (post-MVP) |
+| | Mobile | Web |
 | --- | --- | --- |
 | `access_token` | Response body; kept in memory | Response body; kept in JS memory only (never `localStorage`) |
 | `refresh_token` | Response body; kept in Keychain/Keystore (`expo-secure-store` / `react-native-keychain`; not `AsyncStorage`) | `Set-Cookie`, not present in the body |
 | Sent on refresh/logout | Request body `{ "refresh_token" }` | Cookie, sent automatically by the browser |
 
-Web rules (to implement when the web client starts):
+Web rules (implemented):
 
 - **Client detection:** the web client sends `X-Client: web`. Do not infer the client from the user-agent.
-- **Cookie:** `refresh_token=...; HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth; Max-Age=2592000`. `Path` limits the cookie to the auth endpoints.
-- **Sources:** `/auth/refresh` and `/auth/logout` accept the token from either the body (mobile) or the cookie (web). Read it in one function (`readRefreshToken(req)`) so adding a source touches one place.
-- **CSRF:** only cookie-based endpoints (`refresh`, `logout`) need it. Use `SameSite=Strict` plus a required custom header (`X-Requested-With`), which cross-site requests cannot send without a CORS preflight. The access token travels in the `Authorization` header, so it does not need CSRF protection.
-- **CORS:** replace the open `cors()` with an explicit origin allow-list and `credentials: true` **before** the web client launches. Mobile is unaffected (CORS is enforced only by browsers).
+- **Cookie:** `refresh_token=...; HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth; Max-Age=2592000` (`Max-Age` follows `REFRESH_TOKEN_TTL_DAYS`). `Path` limits the cookie to the auth endpoints. It is set by `register`, `login`, and `refresh` when the request has `X-Client: web`, and in that case `refresh_token` is left out of the JSON body. `Secure` is on in production and whenever `COOKIE_SAME_SITE=none`, so plain `http://localhost` works in development. `SameSite` comes from `COOKIE_SAME_SITE` (`strict` default, `lax`, `none`) and `COOKIE_DOMAIN` is optional.
+- **Sources:** `/auth/refresh` and `/auth/logout` accept the token from either the body (mobile) or the cookie (web), read in one function (`readRefreshToken`). The body wins when both exist, so a web client may still send a body token. With no token at all, a request without `X-Client: web` gets `400` (`refresh_token` is required, as before); a web request gets `401` on refresh and `204` on logout. A refresh that fails with a cookie token clears the cookie. Logout always clears the cookie for web.
+- **CSRF:** only cookie-based endpoints (`refresh`, `logout`) need it. `SameSite=Strict` plus a required custom header: when the token comes from the cookie, a request without `X-Requested-With` (any value) is refused with `403 CSRF_REQUIRED` and the token is not consumed. Cross-site requests cannot send that header without a CORS preflight. The access token travels in the `Authorization` header, so it does not need CSRF protection.
+- **CORS:** an explicit allow-list from `WEB_ORIGINS` (comma-separated, trailing slashes ignored; empty means no browser origin is allowed) with `credentials: true`. Allowed request headers: `Content-Type`, `Authorization`, `Idempotency-Key`, `X-Client`, `X-Requested-With`; `Retry-After` is exposed so the browser can read it on `429`. Requests without an `Origin` header (the mobile app, curl) are always served. Preflights are cached for 10 minutes. The Expo web build, if used, must be listed too.
 - **Domain:** host web and API on the same site (e.g. `app.<domain>` and `api.<domain>`) so `SameSite=Strict` cookies are sent. A different registrable domain would require `SameSite=None; Secure` and a heavier CSRF design.
-- **Page reload:** the access token lives only in memory, so the web client calls `POST /auth/refresh` on load to obtain a new one.
+- **Page reload:** the access token lives only in memory, so the web client calls `POST /auth/refresh` (with `X-Client: web` and `X-Requested-With`, empty JSON body) on load to obtain a new one; `401` means there is no session.
+- **Password reset link:** the email link uses `APP_RESET_URL`. Point it at the web reset page, or at the app deep link, whichever the user should land on.
 
 ---
 
