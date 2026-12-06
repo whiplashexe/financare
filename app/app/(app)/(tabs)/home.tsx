@@ -1,5 +1,6 @@
 import { AccountCarousel } from '@/components/dashboard/account.carousel';
 import { MonthSummary } from '@/components/dashboard/month.summary';
+import { ActionNeededList, UpcomingList } from '@/components/dashboard/plan.alerts';
 import { RecentTransactions } from '@/components/dashboard/recent.transactions';
 import { useTabBarSpace } from '@/components/tabs';
 import { Button } from '@/components/ui/button';
@@ -98,6 +99,7 @@ const HomeScreen = () => {
               </View>
             </View>
           </View>
+          <ActionNeededList items={dashboard.data?.action_needed ?? []} today={today} />
           <AccountCarousel accounts={accounts.data?.accounts ?? []} hidden={hidden} />
           <View className="px-6">
             {dashboard.data ? (
@@ -117,6 +119,11 @@ const HomeScreen = () => {
               <ActivityIndicator />
             )}
           </View>
+          <UpcomingList
+            items={dashboard.data?.upcoming_reminders ?? []}
+            today={today}
+            hidden={hidden}
+          />
           {dashboard.data ? (
             <RecentTransactions
               transactions={dashboard.data.recent_transactions}

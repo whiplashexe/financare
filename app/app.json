@@ -36,6 +36,13 @@
       ],
       "expo-status-bar",
       "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Financare uses the camera to photograph receipts.",
+          "photosPermission": "Financare reads your photos so you can attach receipts."
+        }
+      ],
       "expo-font",
       [
         "expo-location",

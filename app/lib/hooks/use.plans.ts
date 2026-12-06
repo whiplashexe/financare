@@ -55,11 +55,11 @@ const usePlanMutation = <TInput, TResult>(
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: planKey }),
+        queryClient.invalidateQueries({ queryKey: dashboardKey }),
         ...(money
           ? [
               queryClient.invalidateQueries({ queryKey: transactionKey }),
               queryClient.invalidateQueries({ queryKey: accountKey }),
-              queryClient.invalidateQueries({ queryKey: dashboardKey }),
               queryClient.invalidateQueries({ queryKey: reportKey }),
             ]
           : []),

@@ -21,6 +21,8 @@ const AppLayout = () => {
         <Stack.Screen name="notification-settings" options={{ presentation: 'modal' }} />
         <Stack.Screen name="change-password" options={{ presentation: 'modal' }} />
         <Stack.Screen name="trash" />
+        <Stack.Screen name="categories" />
+        <Stack.Screen name="category-form" options={{ presentation: 'modal' }} />
       </Stack>
     </OnBoardingProvider>
   );

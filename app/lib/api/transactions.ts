@@ -1,4 +1,5 @@
 import { request } from '@/lib/api/client';
+import type { UploadedImage } from '@/lib/api/uploads';
 
 export type TransactionType = 'INCOME' | 'OUTCOME' | 'TRANSFER';
 
@@ -42,6 +43,7 @@ export type TransactionInput = {
   items?: TransactionItemInput[];
   tags?: string[];
   template_id?: string;
+  images?: UploadedImage[];
 };
 
 export type TransactionItem = {
@@ -171,3 +173,9 @@ export const restoreTransaction = ({ id }: { id: string }) =>
 
 export const purgeTransaction = ({ id }: { id: string }) =>
   request<void>(`/transactions/${id}?permanent=true`, { method: 'DELETE' });
+
+export const attachImage = ({ id, image }: { id: string; image: UploadedImage }) =>
+  request<TransactionImage>(`/transactions/${id}/images`, { method: 'POST', body: image });
+
+export const deleteImage = ({ id, imageId }: { id: string; imageId: string }) =>
+  request<void>(`/transactions/${id}/images/${imageId}`, { method: 'DELETE' });

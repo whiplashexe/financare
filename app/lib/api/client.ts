@@ -66,7 +66,8 @@ const send = async <T>(path: string, options: Options, retried: boolean): Promis
       json?.code ?? 'UNKNOWN',
       json?.message ?? 'Terjadi kesalahan',
       json?.errors,
-      retryAfter
+      retryAfter,
+      json?.data
     );
   }
 

@@ -1,4 +1,5 @@
 import { SaveTemplateDialog } from '@/components/save.template.dialog';
+import { TransactionPhotos } from '@/components/transaction.photos';
 import { Button } from '@/components/ui/button';
 import { HugeIcon } from '@/components/ui/hugeicon';
 import { Text } from '@/components/ui/text';
@@ -23,7 +24,7 @@ import {
 } from '@hugeicons/core-free-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, Image, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const TYPE_LABEL: Record<TransactionType, string> = {
@@ -220,20 +221,7 @@ const Details = ({
         </View>
       ) : null}
 
-      {transaction.images.length ? (
-        <View className="gap-2">
-          <Text className="font-grotesk-semibold">Photos</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
-            {transaction.images.map((image) => (
-              <Image
-                key={image.id}
-                source={{ uri: image.url }}
-                className="h-28 w-28 rounded-2xl bg-muted"
-              />
-            ))}
-          </ScrollView>
-        </View>
-      ) : null}
+      <TransactionPhotos transactionId={transaction.id} images={transaction.images} />
     </View>
   );
 };

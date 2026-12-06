@@ -16,6 +16,7 @@ import {
   Logout01Icon,
   LockPasswordIcon,
   Notification01Icon,
+  Tag01Icon,
   PaintBoardIcon,
   UserIcon,
   ViewIcon,
@@ -184,6 +185,11 @@ const ProfileScreen = () => {
           </MenuGroup>
 
           <MenuGroup title="Data">
+            <MenuRow
+              icon={Tag01Icon}
+              label="Categories"
+              onPress={() => router.push('/categories')}
+            />
             <MenuRow icon={Delete02Icon} label="Trash" onPress={() => router.push('/trash')} />
           </MenuGroup>
 

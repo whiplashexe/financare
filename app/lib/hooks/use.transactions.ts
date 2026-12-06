@@ -1,5 +1,8 @@
+import { uploadPhoto } from '@/lib/api/uploads';
 import {
+  attachImage,
   createTransaction,
+  deleteImage,
   deleteTransaction,
   getTransaction,
   listLocations,
@@ -109,5 +112,24 @@ export const usePurgeTransaction = () => {
       queryClient.removeQueries({ queryKey: detailKey({ id }) });
       return queryClient.invalidateQueries({ queryKey: trashKey });
     },
+  });
+};
+
+export const useAddPhoto = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, uri }: { id: string; uri: string }) => {
+      const image = await uploadPhoto({ uri });
+      return attachImage({ id, image });
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: transactionKey }),
+  });
+};
+
+export const useDeletePhoto = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: deleteImage,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: transactionKey }),
   });
 };

@@ -78,9 +78,9 @@ const NewTransaction = () => {
             return 'incomplete';
           }
         }}
-        onSubmit={async (values) => {
+        onSubmit={async (values, images) => {
           const result = await create.mutateAsync({
-            input: toTransactionInput(values),
+            input: { ...toTransactionInput(values), ...(images.length ? { images } : {}) },
             idempotencyKey: idempotencyKey.current,
           });
           finish(result);

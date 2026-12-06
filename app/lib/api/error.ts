@@ -4,7 +4,8 @@ export class ApiError extends Error {
     public code: string,
     message: string,
     public errors?: Record<string, string[]>,
-    public retryAfter?: number
+    public retryAfter?: number,
+    public data?: unknown
   ) {
     super(message);
     this.name = 'ApiError';

@@ -3,6 +3,7 @@ import { ChipGroup } from '@/components/chip.group';
 import { DateTimeField } from '@/components/date.time.field';
 import { FormField } from '@/components/form.field';
 import { LocationField } from '@/components/location.field';
+import { ReceiptPhotos } from '@/components/receipt.photos';
 import { TemplateChips } from '@/components/template.chips';
 import { TransactionItems } from '@/components/transaction.items';
 import { Button } from '@/components/ui/button';
@@ -14,6 +15,8 @@ import type { Category } from '@/lib/api/categories';
 import { applyApiError } from '@/lib/api/form.errors';
 import type { Template } from '@/lib/api/templates';
 import type { TransactionType } from '@/lib/api/transactions';
+import type { UploadedImage } from '@/lib/api/uploads';
+import { usePhotoUploads } from '@/lib/hooks/use.photo.uploads';
 import { formatMoney } from '@/lib/format';
 import {
   emptyTransaction,
@@ -45,7 +48,7 @@ type Props = {
   initialType?: TransactionType;
   initialDate?: Date;
   submitLabel: string;
-  onSubmit: (values: TransactionValues) => Promise<unknown>;
+  onSubmit: (values: TransactionValues, images: UploadedImage[]) => Promise<unknown>;
   initialValues?: TransactionValues;
   editing?: boolean;
   templates?: Template[];
@@ -65,6 +68,7 @@ export const TransactionForm = ({
   onRecordTemplate,
 }: Props) => {
   const [formError, setFormError] = useState<string | null>(null);
+  const photos = usePhotoUploads();
 
   const {
     control,
@@ -146,7 +150,7 @@ export const TransactionForm = ({
       }
     }
     try {
-      await onSubmit(values);
+      await onSubmit(values, photos.uploaded);
     } catch (e) {
       setFormError(
         applyApiError(e, setError, [
@@ -263,9 +267,12 @@ export const TransactionForm = ({
       )}
       <LocationField control={control} name="location" label="Location (optional)" />
       <FormField control={control} name="note" label="Note (optional)" multiline />
+      {editing ? null : <ReceiptPhotos photos={photos} />}
       {formError ? <Text className="text-sm text-destructive">{formError}</Text> : null}
-      <Button onPress={() => submit()} disabled={isSubmitting}>
-        <Text>{isSubmitting ? 'Saving...' : submitLabel}</Text>
+      <Button onPress={() => submit()} disabled={isSubmitting || photos.uploading}>
+        <Text>
+          {isSubmitting ? 'Saving...' : photos.uploading ? 'Uploading photos...' : submitLabel}
+        </Text>
       </Button>
     </View>
   );
