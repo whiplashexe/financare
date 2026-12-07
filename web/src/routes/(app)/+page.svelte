@@ -1,10 +1,14 @@
 <script lang="ts">
 	import { listAccounts, type AccountList } from '#lib/api/accounts.js';
+	import { listCategories, type Category } from '#lib/api/categories.js';
 	import { getDashboard, type Dashboard } from '#lib/api/dashboard.js';
 	import { listOneTimePlans, listRecurringPlans } from '#lib/api/plans.js';
 	import { auth } from '#lib/auth.svelte.js';
 	import AccountGrid from '#lib/components/dashboard/account-grid.svelte';
 	import BalanceCard from '#lib/components/dashboard/balance-card.svelte';
+	import ActionNeededList from '#lib/components/dashboard/action-needed-list.svelte';
+	import UpcomingList from '#lib/components/dashboard/upcoming-list.svelte';
+	import RecentTransactions from '#lib/components/dashboard/recent-transactions.svelte';
 	import MonthSummary from '#lib/components/dashboard/month-summary.svelte';
 	import ProfileBadge from '#lib/components/profile-badge.svelte';
 	import ThemeMenu from '#lib/components/theme-menu.svelte';
@@ -32,6 +36,7 @@
 	let dashboard = $state<Dashboard | null>(null);
 	let dashboardFailed = $state(false);
 	let prepare = $state<Prepare | null>(null);
+	let today = $derived(dayKeyOf({ date: new Date(), timeZone: auth.user?.timezone }));
 
 	const loadDashboard = async () => {
 		dashboardFailed = false;
@@ -45,10 +50,19 @@
 	const loadPrepare = async () => {
 		try {
 			const [recurring, oneTime] = await Promise.all([listRecurringPlans(), listOneTimePlans()]);
-			const today = dayKeyOf({ date: new Date(), timeZone: auth.user?.timezone });
 			prepare = prepareSummary({ recurring, oneTime, today });
 		} catch {
 			prepare = null;
+		}
+	};
+
+	let categories = $state<Category[]>([]);
+
+	const loadCategories = async () => {
+		try {
+			categories = await listCategories();
+		} catch {
+			categories = [];
 		}
 	};
 
@@ -65,6 +79,7 @@
 		load();
 		loadDashboard();
 		loadPrepare();
+		loadCategories();
 	});
 </script>
 
@@ -112,6 +127,23 @@
 
 	{#if dashboard}
 		<MonthSummary summary={dashboard.month_summary} {hidden} {prepare} />
+		{#if dashboard.action_needed.length > 0 || dashboard.upcoming_reminders.length > 0}
+			<div class="grid gap-6 lg:auto-cols-fr lg:grid-flow-col lg:items-start lg:gap-3">
+				{#if dashboard.action_needed.length > 0}
+					<ActionNeededList items={dashboard.action_needed} {today} />
+				{/if}
+				{#if dashboard.upcoming_reminders.length > 0}
+					<UpcomingList items={dashboard.upcoming_reminders} {today} {hidden} />
+				{/if}
+			</div>
+		{/if}
+		<RecentTransactions
+			transactions={dashboard.recent_transactions}
+			accounts={data?.accounts ?? []}
+			{categories}
+			{hidden}
+			timeZone={auth.user?.timezone}
+		/>
 	{:else if dashboardFailed}
 		<div class="flex flex-col items-center gap-3 rounded-3xl border p-6">
 			<p class="text-muted-foreground">Failed to load monthly summary</p>

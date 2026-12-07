@@ -118,3 +118,13 @@ export const prepareSummary = ({
 		nextMonth: sumOutcome({ recurring, oneTime, from: next.start, to: next.end })
 	};
 };
+
+export const dueLabel = ({ key, today }: { key: string; today: string }) => {
+	const days = Math.round(
+		(fromKey({ key }).getTime() - fromKey({ key: today }).getTime()) / 86400000
+	);
+	if (days === 0) return 'Due today';
+	if (days === 1) return 'Due tomorrow';
+	if (days > 1) return `Due in ${days} days`;
+	return `${Math.abs(days)} ${Math.abs(days) === 1 ? 'day' : 'days'} overdue`;
+};
