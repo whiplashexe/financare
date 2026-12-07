@@ -5,23 +5,72 @@
 	import { listAccounts, type Account } from '#lib/api/accounts.js';
 	import { listCategories, type Category } from '#lib/api/categories.js';
 	import type { TransactionType } from '#lib/api/dashboard.js';
+	import {
+		createTemplate,
+		listTemplates,
+		recordTemplate,
+		type Template
+	} from '#lib/api/templates.js';
+	import { CATEGORY_ICON, TYPE_FALLBACK_ICON } from '#lib/category-icons.js';
+	import { auth } from '#lib/auth.svelte.js';
+	import { ApiError } from '#lib/api/error.js';
+	import SaveTemplate from '#lib/components/save-template.svelte';
 	import { createTransaction } from '#lib/api/transactions.js';
 	import AmountInput from '#lib/components/amount-input.svelte';
+	import TransactionItems from '#lib/components/transaction-items.svelte';
+	import AccountPicker from '#lib/components/account-picker.svelte';
 	import ChipGroup from '#lib/components/chip-group.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
-	import { toDateTimeInput, toDigits } from '#lib/format.js';
+	import { formatMoney, toDateTimeInput, toDigits } from '#lib/format.js';
 	import { fromApi, fromZod, type FieldErrors } from '#lib/forms.js';
+	import {
+		applyRates,
+		checkItems,
+		fromApiItems,
+		itemDraft,
+		itemsTotal,
+		toItemInputs,
+		type ItemValues
+	} from '#lib/transaction-items.js';
 	import { toTransactionInput, transactionSchema } from '#lib/transaction-schema.js';
+	import ArrowDownLeft from '@lucide/svelte/icons/arrow-down-left';
+	import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
+	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import { onMount } from 'svelte';
+	import z from 'zod';
 
-	const TYPES: { value: TransactionType; label: string; amount: string }[] = [
-		{ value: 'OUTCOME', label: 'Outcome', amount: 'Amount spent' },
-		{ value: 'INCOME', label: 'Income', amount: 'Amount received' },
-		{ value: 'TRANSFER', label: 'Transfer', amount: 'Amount to transfer' }
+	const TYPES: {
+		value: TransactionType;
+		label: string;
+		amount: string;
+		icon: typeof ArrowLeftRight;
+		hint: string;
+	}[] = [
+		{
+			value: 'OUTCOME',
+			label: 'Outcome',
+			amount: 'Amount spent',
+			icon: ArrowUpRight,
+			hint: 'Money you spend'
+		},
+		{
+			value: 'INCOME',
+			label: 'Income',
+			amount: 'Amount received',
+			icon: ArrowDownLeft,
+			hint: 'Money you receive'
+		},
+		{
+			value: 'TRANSFER',
+			label: 'Transfer',
+			amount: 'Amount to transfer',
+			icon: ArrowLeftRight,
+			hint: 'Between your accounts'
+		}
 	];
 
 	const FIELDS = [
@@ -32,11 +81,13 @@
 		'to_account_id',
 		'admin_fee',
 		'category_id',
+		'items',
 		'location',
 		'note'
 	];
 
 	const idempotencyKey = crypto.randomUUID();
+	const recordKey = crypto.randomUUID();
 	const initialType = TYPES.find((item) => item.value === page.url.searchParams.get('type'));
 
 	let values = $state({
@@ -48,9 +99,14 @@
 		to_account_id: '',
 		admin_fee: '',
 		category_id: '',
+		items: [] as ItemValues[],
 		location: '',
-		note: ''
+		note: '',
+		tags: [] as string[],
+		template_id: ''
 	});
+	let templates = $state<Template[]>([]);
+	let applied = $state('');
 	let accounts = $state<Account[] | null>(null);
 	let categories = $state<Category[]>([]);
 	let loadFailed = $state(false);
@@ -60,17 +116,114 @@
 
 	let isTransfer = $derived(values.type === 'TRANSFER');
 	let amountLabel = $derived(TYPES.find((item) => item.value === values.type)!.amount);
-	let accountOptions = $derived(
-		(accounts ?? []).map((account) => ({ value: account.id, label: account.name }))
-	);
-	let destinationOptions = $derived(
-		accountOptions.filter((option) => option.value !== values.account_id)
+	let hidden = $derived(auth.user?.preferences.hide_balance ?? false);
+	let destinations = $derived(
+		(accounts ?? []).filter((account) => account.id !== values.account_id)
 	);
 	let categoryOptions = $derived(
 		categories
 			.filter((category) => category.type === values.type)
-			.map((category) => ({ value: category.id, label: category.name }))
+			.map((category) => ({
+				value: category.id,
+				label: category.name,
+				icon: CATEGORY_ICON[category.icon ?? ''] ?? TYPE_FALLBACK_ICON[category.type]
+			}))
 	);
+
+	let lineTotals = $derived(applyRates({ items: values.items }));
+	let total = $derived(itemsTotal({ items: lineTotals.map((price) => ({ total_price: price })) }));
+	let hasItems = $derived(!isTransfer && total > 0);
+	let lastTotal = 0;
+
+	$effect(() => {
+		if (total === lastTotal) return;
+		lastTotal = total;
+		if (total > 0) values.amount = String(total);
+	});
+
+	let selected = $derived(templates.find((template) => template.id === values.template_id));
+	let canRecord = $derived(
+		!!selected && selected.missing.length === 0 && applied === JSON.stringify(values)
+	);
+
+	const loadTemplates = async () => {
+		try {
+			templates = await listTemplates();
+		} catch {
+			templates = [];
+		}
+	};
+
+	const selectTemplate = (template: Template) => {
+		const clear = template.id === values.template_id;
+		const items = clear ? [] : fromApiItems(template.items);
+		const totals = applyRates({ items });
+		lastTotal = itemsTotal({ items: totals.map((price) => ({ total_price: price })) });
+		errors = {};
+		formError = null;
+		Object.assign(values, {
+			type: clear ? values.type : template.type,
+			amount: clear || !template.amount ? '' : String(template.amount),
+			name: clear ? '' : template.transaction_name,
+			date: toDateTimeInput(),
+			account_id: clear ? (accounts?.[0]?.id ?? '') : (template.account_id ?? ''),
+			to_account_id: clear ? '' : (template.to_account_id ?? ''),
+			admin_fee: '',
+			category_id: clear ? '' : (template.category_id ?? ''),
+			items,
+			location: clear ? '' : (template.location ?? ''),
+			note: clear ? '' : (template.note ?? ''),
+			tags: clear ? [] : [...template.tags],
+			template_id: clear ? '' : template.id
+		});
+		applied = JSON.stringify(values);
+	};
+
+	const finish = async (result: { warnings: { code: string }[] }) => {
+		if (result.warnings.some((warning) => warning.code === 'NEGATIVE_BALANCE')) {
+			alert('Saved. This transaction left the account balance below zero.');
+		}
+		await goto(resolve('/(app)'));
+	};
+
+	const recordNow = async () => {
+		if (!selected) return;
+		formError = null;
+		submitting = true;
+		try {
+			await finish(await recordTemplate({ id: selected.id, idempotencyKey: recordKey }));
+		} catch (error) {
+			formError = error instanceof ApiError ? error.message : 'Something went wrong';
+		} finally {
+			submitting = false;
+		}
+	};
+
+	const saveTemplate = async (name: string) => {
+		if (!values.name.trim()) throw new Error('Fill in the transaction name first');
+		const transfer = values.type === 'TRANSFER';
+		const items = values.items.map((item, index) => ({ ...item, total_price: lineTotals[index] }));
+		const checked = z
+			.array(itemDraft)
+			.superRefine((list, ctx) => checkItems({ items: list, ctx }))
+			.safeParse(transfer ? [] : items);
+		if (!checked.success) throw new Error('Fix the item lines first');
+
+		await createTemplate({
+			name,
+			type: values.type,
+			transaction_name: values.name.trim(),
+			amount: Number(values.amount) || null,
+			account_id: values.account_id || null,
+			to_account_id: transfer ? values.to_account_id || null : null,
+			category_id: transfer ? null : values.category_id || null,
+			location: values.location.trim() || null,
+			note: values.note.trim() || null,
+			tags: values.tags,
+			items: toItemInputs({ items: checked.data })
+		});
+		await loadTemplates();
+	};
 
 	const load = async () => {
 		loadFailed = false;
@@ -87,6 +240,7 @@
 	const selectType = (type: TransactionType) => {
 		values.type = type;
 		values.category_id = '';
+		values.template_id = '';
 		errors = {};
 		formError = null;
 	};
@@ -95,7 +249,10 @@
 		event.preventDefault();
 		formError = null;
 
-		const parsed = transactionSchema.safeParse(values);
+		const parsed = transactionSchema.safeParse({
+			...values,
+			items: values.items.map((item, index) => ({ ...item, total_price: lineTotals[index] }))
+		});
 		if (!parsed.success) {
 			errors = fromZod(parsed.error);
 			return;
@@ -115,10 +272,7 @@
 				input: toTransactionInput(parsed.data),
 				idempotencyKey
 			});
-			if (result.warnings.some((warning) => warning.code === 'NEGATIVE_BALANCE')) {
-				alert('Saved. This transaction left the account balance below zero.');
-			}
-			await goto(resolve('/(app)'));
+			await finish(result);
 		} catch (error) {
 			const failure = fromApi(error, FIELDS);
 			errors = failure.fields;
@@ -128,14 +282,17 @@
 		}
 	};
 
-	onMount(load);
+	onMount(() => {
+		load();
+		loadTemplates();
+	});
 </script>
 
 <svelte:head>
 	<title>New transaction · Financare</title>
 </svelte:head>
 
-<div class="mx-auto flex w-full max-w-lg flex-col gap-6">
+<div class="mx-auto flex w-full max-w-3xl flex-col gap-6">
 	<div class="flex items-center gap-2">
 		<Button variant="ghost" size="icon" href={resolve('/(app)')} aria-label="Back">
 			<ArrowLeft />
@@ -157,16 +314,60 @@
 	{:else}
 		<form onsubmit={submit} novalidate>
 			<Field.Group>
-				<div class="grid grid-cols-3 gap-2">
+				{#if templates.length}
+					<Field.Field>
+						<Field.Title>Templates</Field.Title>
+						<div class="flex gap-2 overflow-x-auto pb-1">
+							{#each templates as template (template.id)}
+								<Button
+									type="button"
+									size="sm"
+									class="shrink-0"
+									variant={template.id === values.template_id ? 'default' : 'outline'}
+									aria-pressed={template.id === values.template_id}
+									onclick={() => selectTemplate(template)}
+								>
+									{template.name}
+								</Button>
+							{/each}
+						</div>
+						{#if canRecord && selected}
+							<div class="flex items-center justify-between gap-3 rounded-3xl border p-4">
+								<p class="text-sm text-muted-foreground">
+									Record {formatMoney({ amount: selected.amount ?? 0 })} now, or edit it below
+								</p>
+								<Button type="button" size="sm" disabled={submitting} onclick={recordNow}>
+									Record now
+								</Button>
+							</div>
+						{/if}
+					</Field.Field>
+				{/if}
+
+				<div class="grid grid-cols-3 gap-3">
 					{#each TYPES as item (item.value)}
-						<Button
+						{@const Icon = item.icon}
+						{@const selected = values.type === item.value}
+						<button
 							type="button"
-							variant={values.type === item.value ? 'default' : 'outline'}
-							aria-pressed={values.type === item.value}
+							aria-pressed={selected}
 							onclick={() => selectType(item.value)}
+							class={[
+								'flex min-w-0 flex-col items-center gap-2 rounded-3xl border p-4 font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/30',
+								selected ? 'border-primary bg-primary text-primary-foreground' : 'hover:bg-muted'
+							]}
 						>
-							{item.label}
-						</Button>
+							<span
+								class={[
+									'flex size-12 items-center justify-center rounded-xl',
+									selected ? 'bg-primary-foreground/15' : 'bg-muted'
+								]}
+							>
+								<Icon class="size-6" />
+							</span>
+							<span class="max-w-full truncate">{item.label}</span>
+							<span class="text-center text-xs font-normal opacity-60">{item.hint}</span>
+						</button>
 					{/each}
 				</div>
 
@@ -177,44 +378,59 @@
 					error={errors.amount}
 				/>
 
-				<Field.Field data-invalid={!!errors.name}>
-					<Field.Label for="name">Name</Field.Label>
-					<Input
-						id="name"
-						placeholder={isTransfer ? 'Top up wallet' : 'Lunch'}
-						bind:value={values.name}
-						aria-invalid={!!errors.name}
-					/>
-					{#if errors.name}
-						<Field.Error>{errors.name}</Field.Error>
-					{/if}
-				</Field.Field>
+				{#if hasItems}
+					<p class="text-center text-sm text-muted-foreground">
+						{#if values.amount === String(total)}
+							Updated from items
+						{:else}
+							Items total {formatMoney({ amount: total })} · difference
+							{formatMoney({ amount: Math.abs(Number(values.amount || 0) - total) })}
+						{/if}
+					</p>
+				{/if}
 
-				<Field.Field data-invalid={!!errors.date}>
-					<Field.Label for="date">Date</Field.Label>
-					<Input
-						id="date"
-						type="datetime-local"
-						max={toDateTimeInput()}
-						bind:value={values.date}
-						aria-invalid={!!errors.date}
-					/>
-					{#if errors.date}
-						<Field.Error>{errors.date}</Field.Error>
-					{/if}
-				</Field.Field>
+				<div class="grid items-start gap-5 sm:grid-cols-2">
+					<Field.Field data-invalid={!!errors.name}>
+						<Field.Label for="name">Name</Field.Label>
+						<Input
+							id="name"
+							placeholder={isTransfer ? 'Top up wallet' : 'Lunch'}
+							bind:value={values.name}
+							aria-invalid={!!errors.name}
+						/>
+						{#if errors.name}
+							<Field.Error>{errors.name}</Field.Error>
+						{/if}
+					</Field.Field>
 
-				<ChipGroup
+					<Field.Field data-invalid={!!errors.date}>
+						<Field.Label for="date">Date</Field.Label>
+						<Input
+							id="date"
+							type="datetime-local"
+							max={toDateTimeInput()}
+							bind:value={values.date}
+							aria-invalid={!!errors.date}
+						/>
+						{#if errors.date}
+							<Field.Error>{errors.date}</Field.Error>
+						{/if}
+					</Field.Field>
+				</div>
+
+				<AccountPicker
 					label={isTransfer ? 'From account' : 'Account'}
-					options={accountOptions}
+					{accounts}
+					{hidden}
 					bind:value={values.account_id}
 					error={errors.account_id}
 				/>
 
 				{#if isTransfer}
-					<ChipGroup
+					<AccountPicker
 						label="To account"
-						options={destinationOptions}
+						accounts={destinations}
+						{hidden}
 						bind:value={values.to_account_id}
 						error={errors.to_account_id}
 					/>
@@ -239,6 +455,7 @@
 						error={errors.category_id}
 						allowClear
 					/>
+					<TransactionItems bind:items={values.items} totals={lineTotals} {errors} />
 				{/if}
 
 				<Field.Field data-invalid={!!errors.location}>
@@ -264,6 +481,7 @@
 				<Button type="submit" disabled={submitting}>
 					{submitting ? 'Saving...' : 'Save'}
 				</Button>
+				<SaveTemplate onsave={saveTemplate} />
 			</Field.Group>
 		</form>
 	{/if}

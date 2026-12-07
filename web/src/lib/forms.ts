@@ -6,7 +6,7 @@ export type FieldErrors = Record<string, string>;
 export const fromZod = (error: ZodError): FieldErrors => {
 	const result: FieldErrors = {};
 	for (const issue of error.issues) {
-		const key = String(issue.path[0] ?? '');
+		const key = issue.path.map(String).join('.');
 		if (key && !result[key]) result[key] = issue.message;
 	}
 	return result;

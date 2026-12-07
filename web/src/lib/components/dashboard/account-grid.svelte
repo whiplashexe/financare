@@ -1,11 +1,9 @@
 <script lang="ts">
-	import type { Account, AccountType } from '#lib/api/accounts.js';
+	import { accountSubtitle, ACCOUNT_TYPES } from '#lib/account-types.js';
+	import type { Account } from '#lib/api/accounts.js';
 	import { formatMoney } from '#lib/format.js';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import Banknote from '@lucide/svelte/icons/banknote';
-	import Landmark from '@lucide/svelte/icons/landmark';
-	import Smartphone from '@lucide/svelte/icons/smartphone';
 
 	let { accounts, hidden }: { accounts: Account[]; hidden: boolean } = $props();
 
@@ -25,18 +23,6 @@
 		if (!track || !item) return;
 		track.scrollTo({ left: item.offsetLeft - track.offsetLeft, behavior: 'smooth' });
 	};
-
-	const TYPES = {
-		BANK: { icon: Landmark, label: 'Bank' },
-		EWALLET: { icon: Smartphone, label: 'E-wallet' },
-		CASH: { icon: Banknote, label: 'Cash' }
-	} satisfies Record<AccountType, { icon: typeof Landmark; label: string }>;
-
-	const subtitle = (account: Account) => {
-		if (account.type !== 'BANK') return TYPES[account.type].label;
-		const parts = [account.institution, account.last4 ? `•••• ${account.last4}` : null];
-		return parts.filter(Boolean).join(' · ') || TYPES.BANK.label;
-	};
 </script>
 
 <section class="flex min-w-0 flex-col gap-4">
@@ -55,7 +41,7 @@
 				class="grid gap-3 sm:grid-cols-2 lg:flex lg:h-full lg:snap-x lg:snap-mandatory lg:[scrollbar-width:none] lg:overflow-x-auto"
 			>
 				{#each accounts as account (account.id)}
-					{@const Icon = TYPES[account.type].icon}
+					{@const Icon = ACCOUNT_TYPES[account.type].icon}
 					<li
 						class={[
 							'flex min-w-0 flex-col lg:shrink-0 lg:odd:snap-start gap-4 rounded-3xl bg-primary p-5 text-primary-foreground',
@@ -69,7 +55,7 @@
 						</div>
 						<div>
 							<p class="truncate font-semibold">{account.name}</p>
-							<p class="truncate text-sm text-primary-foreground/60">{subtitle(account)}</p>
+							<p class="truncate text-sm text-primary-foreground/60">{accountSubtitle(account)}</p>
 						</div>
 						<p class="truncate text-lg font-bold">
 							{formatMoney({ amount: account.current_balance, hidden })}

@@ -1,0 +1,133 @@
+import type { TemplateItem } from '#lib/api/templates.js';
+import type { TransactionItemInput } from '#lib/api/transactions.js';
+import z from 'zod';
+
+export type ItemKind = 'ITEM' | 'TAX' | 'SERVICE';
+
+export const itemDraft = z.object({
+	kind: z.enum(['ITEM', 'TAX', 'SERVICE']),
+	name: z.string(),
+	quantity: z.string(),
+	unit: z.string(),
+	unit_price: z.string(),
+	total_price: z.string(),
+	rate: z.string()
+});
+
+const toNumber = ({ value }: { value: string }) => Number(value.trim().replace(',', '.'));
+
+const rateLineSchema = z.object({
+	name: z.string().trim().min(1, 'name required').max(150, 'max 150 characters'),
+	rate: z
+		.string()
+		.trim()
+		.regex(/^\d{1,3}([.,]\d{1,2})?$/, 'up to 2 decimals')
+		.refine((value) => toNumber({ value }) > 0 && toNumber({ value }) <= 100, '0 to 100 only')
+});
+
+const itemSchema = z.object({
+	name: z.string().trim().min(1, 'item name required').max(150, 'max 150 characters'),
+	quantity: z
+		.string()
+		.trim()
+		.regex(/^\d+([.,]\d{1,3})?$/, 'up to 3 decimals')
+		.refine((value) => Number(value.replace(',', '.')) > 0, 'must be more than 0'),
+	unit: z.string().trim().max(20, 'max 20 characters'),
+	unit_price: z.string().regex(/^\d*$/, 'number only')
+});
+
+export type ItemValues = z.infer<typeof itemDraft>;
+
+export const checkItems = ({ items, ctx }: { items: ItemValues[]; ctx: z.RefinementCtx }) => {
+	items.forEach((item, index) => {
+		const result = (item.kind === 'ITEM' ? itemSchema : rateLineSchema).safeParse(item);
+		if (result.success) return;
+		for (const issue of result.error.issues) {
+			ctx.addIssue({
+				code: 'custom',
+				path: ['items', index, ...issue.path],
+				message: issue.message
+			});
+		}
+	});
+};
+
+export const toItemInputs = ({ items }: { items: ItemValues[] }): TransactionItemInput[] =>
+	items.map((item) =>
+		item.kind === 'ITEM'
+			? {
+					name: item.name,
+					quantity: toNumber({ value: item.quantity }),
+					total_price: Number(item.total_price || 0),
+					...(item.unit ? { unit: item.unit } : {})
+				}
+			: {
+					name: item.name,
+					quantity: 1,
+					total_price: Number(item.total_price || 0),
+					kind: item.kind,
+					rate: toNumber({ value: item.rate })
+				}
+	);
+
+export const emptyItem = (): ItemValues => ({
+	kind: 'ITEM',
+	name: '',
+	quantity: '1',
+	unit: '',
+	unit_price: '',
+	total_price: '',
+	rate: ''
+});
+
+export const rateLine = ({ kind }: { kind: Exclude<ItemKind, 'ITEM'> }): ItemValues => ({
+	kind,
+	name: kind === 'TAX' ? 'Tax' : 'Service charge',
+	quantity: '1',
+	unit: '',
+	unit_price: '',
+	total_price: '',
+	rate: kind === 'TAX' ? '11' : '5'
+});
+
+const rateOf = ({ item }: { item: Pick<ItemValues, 'rate'> }) => {
+	const rate = toNumber({ value: item.rate });
+	return Number.isFinite(rate) && rate > 0 && rate <= 100 ? rate : 0;
+};
+
+export const lineTotal = ({ item }: { item: Pick<ItemValues, 'quantity' | 'unit_price'> }) => {
+	if (!item.unit_price) return '';
+	const quantity = toNumber({ value: item.quantity });
+	if (!Number.isFinite(quantity) || quantity <= 0) return '0';
+	return String(Math.round(quantity * Number(item.unit_price)));
+};
+
+export const applyRates = ({ items }: { items: ItemValues[] }) => {
+	const subtotal = items
+		.filter((item) => item.kind === 'ITEM')
+		.reduce((sum, item) => sum + Number(lineTotal({ item }) || 0), 0);
+	const serviceTotal = items
+		.filter((item) => item.kind === 'SERVICE')
+		.reduce((sum, item) => sum + Math.round((subtotal * rateOf({ item })) / 100), 0);
+	const taxBase = subtotal + serviceTotal;
+
+	return items.map((item) => {
+		if (item.kind === 'ITEM') return lineTotal({ item });
+		const base = item.kind === 'SERVICE' ? subtotal : taxBase;
+		return String(Math.round((base * rateOf({ item })) / 100));
+	});
+};
+
+export const itemsTotal = ({ items }: { items: Pick<ItemValues, 'total_price'>[] }) =>
+	items.reduce((sum, item) => sum + Number(item.total_price || 0), 0);
+
+export const fromApiItems = (items: TemplateItem[]): ItemValues[] =>
+	items.map((item) => ({
+		kind: item.kind,
+		name: item.name,
+		quantity: String(item.quantity),
+		unit: item.unit ?? '',
+		unit_price: String(Math.round(item.total_price / (item.quantity || 1))),
+		total_price: String(item.total_price),
+		rate: item.rate === null ? '' : String(item.rate)
+	}));

@@ -1,4 +1,5 @@
 import type { TransactionInput } from '#lib/api/transactions.js';
+import { checkItems, itemDraft, toItemInputs } from '#lib/transaction-items.js';
 import z from 'zod';
 
 export const transactionSchema = z
@@ -19,11 +20,17 @@ export const transactionSchema = z
 		to_account_id: z.string(),
 		admin_fee: z.string(),
 		category_id: z.string(),
+		items: z.array(itemDraft).max(100, 'At most 100 items'),
+		tags: z.array(z.string()),
+		template_id: z.string(),
 		location: z.string().trim().max(255, 'Location is at most 255 characters'),
 		note: z.string().trim().max(1000, 'Note is at most 1000 characters')
 	})
 	.superRefine((values, ctx) => {
-		if (values.type !== 'TRANSFER') return;
+		if (values.type !== 'TRANSFER') {
+			checkItems({ items: values.items, ctx });
+			return;
+		}
 		if (!values.to_account_id) {
 			ctx.addIssue({ code: 'custom', path: ['to_account_id'], message: 'Choose a destination' });
 		} else if (values.to_account_id === values.account_id) {
@@ -48,10 +55,13 @@ export const toTransactionInput = (values: TransactionValues): TransactionInput 
 	if (values.type === 'TRANSFER') {
 		input.to_account_id = values.to_account_id;
 		if (values.admin_fee) input.admin_fee = Number(values.admin_fee);
-	} else if (values.category_id) {
-		input.category_id = values.category_id;
+	} else {
+		if (values.category_id) input.category_id = values.category_id;
+		if (values.items.length) input.items = toItemInputs({ items: values.items });
 	}
 	if (values.location) input.location = values.location;
 	if (values.note) input.note = values.note;
+	if (values.tags.length) input.tags = values.tags;
+	if (values.template_id) input.template_id = values.template_id;
 	return input;
 };
