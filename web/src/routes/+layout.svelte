@@ -2,6 +2,7 @@
 	import './layout.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import { auth } from '#lib/auth.svelte.js';
+	import { ModeWatcher } from 'mode-watcher';
 	import { onMount } from 'svelte';
 	import type { LayoutProps } from './$types';
 
@@ -17,4 +18,5 @@
 	<title>Financare</title>
 </svelte:head>
 
+<ModeWatcher />
 {@render children()}

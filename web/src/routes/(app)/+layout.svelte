@@ -14,7 +14,7 @@
 
 {#if auth.status === 'signedIn'}
 	<div class="min-h-svh bg-background">
-		<main class="mx-auto max-w-5xl px-4 pt-6 pb-28 sm:px-6">
+		<main class="w-full px-4 pt-6 pb-28 sm:px-6">
 			{@render children()}
 		</main>
 		<TabBar />
