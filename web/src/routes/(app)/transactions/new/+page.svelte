@@ -389,7 +389,7 @@
 					</p>
 				{/if}
 
-				<div class="grid items-start gap-5 sm:grid-cols-2">
+				<div class="grid items-start gap-8 sm:grid-cols-2 sm:gap-5">
 					<Field.Field data-invalid={!!errors.name}>
 						<Field.Label for="name">Name</Field.Label>
 						<Input
