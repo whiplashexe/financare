@@ -52,7 +52,15 @@ const send = async <T>(path: string, options: Options, retried: boolean): Promis
 		throw new ApiError(0, 'NETWORK', 'Cannot reach the server');
 	}
 
-	if (res.status === 401 && auth && !retried) {
+	const rejected =
+		res.status === 401 &&
+		(await res
+			.clone()
+			.json()
+			.then((json) => json?.code === 'PASSWORD_INCORRECT')
+			.catch(() => false));
+
+	if (res.status === 401 && auth && !retried && !rejected) {
 		await refreshSession();
 		return send<T>(path, options, true);
 	}

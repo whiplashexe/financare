@@ -108,3 +108,16 @@ export const updateTransaction = ({ id, input }: { id: string; input: Transactio
 
 export const deleteTransaction = (id: string) =>
 	request<void>(`/transactions/${id}`, { method: 'DELETE' });
+
+export type TrashedTransaction = TransactionSummary & {
+	deleted_at: string;
+	permanent_delete_at: string;
+};
+
+export const listTrash = () => request<TrashedTransaction[]>('/transactions/trash?limit=100');
+
+export const restoreTransaction = (id: string) =>
+	request<unknown>(`/transactions/${id}/restore`, { method: 'POST', body: {} });
+
+export const purgeTransaction = (id: string) =>
+	request<void>(`/transactions/${id}?permanent=true`, { method: 'DELETE' });

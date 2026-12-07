@@ -1,6 +1,11 @@
 import * as api from '#lib/api/auth.js';
 import { restoreSession, setSessionLostHandler } from '#lib/api/client.js';
-import { updatePreferences } from '#lib/api/profile.js';
+import {
+	logoutAllSessions,
+	updateNotificationPreferences,
+	updatePreferences,
+	updateProfile
+} from '#lib/api/profile.js';
 import { setAccessToken } from '#lib/api/token.js';
 
 type Status = 'loading' | 'signedIn' | 'signedOut';
@@ -46,6 +51,20 @@ class AuthStore {
 	async setHideBalance(hide: boolean) {
 		const preferences = await updatePreferences({ hide_balance: hide });
 		if (this.user) this.user = { ...this.user, preferences };
+	}
+
+	async saveProfile(input: { name?: string; timezone?: string }) {
+		this.user = await updateProfile(input);
+	}
+
+	async saveNotifications(input: api.User['notification_preferences']) {
+		const notification_preferences = await updateNotificationPreferences(input);
+		if (this.user) this.user = { ...this.user, notification_preferences };
+	}
+
+	async signOutAll() {
+		await logoutAllSessions();
+		this.clear();
 	}
 
 	async signOut() {
