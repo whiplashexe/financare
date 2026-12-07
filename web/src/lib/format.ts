@@ -13,3 +13,10 @@ export const greeting = (date = new Date()) => {
 	if (hour >= 12 && hour < 18) return 'Good Afternoon';
 	return 'Good Evening';
 };
+
+export const toDigits = (text: string) => text.replace(/\D/g, '').replace(/^0+/, '').slice(0, 12);
+
+export const withDots = (digits: string) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+export const toDateTimeInput = (date = new Date()) =>
+	new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
