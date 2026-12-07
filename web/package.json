@@ -29,6 +29,7 @@
 		"@tailwindcss/vite": "^4.3.5",
 		"bits-ui": "^2.20.0",
 		"cn": "^0.5.2",
+		"layerchart": "^2.0.0",
 		"mode-watcher": "^1.1.0",
 		"prettier": "^3.10.1",
 		"prettier-plugin-svelte": "^4.1.1",
