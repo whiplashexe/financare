@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { auth } from '#lib/auth.svelte.js';
+	import TabBar from '#lib/components/tab-bar.svelte';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -12,5 +13,10 @@
 </script>
 
 {#if auth.status === 'signedIn'}
-	{@render children()}
+	<div class="min-h-svh bg-background">
+		<main class="mx-auto max-w-5xl px-4 pt-6 pb-28 sm:px-6">
+			{@render children()}
+		</main>
+		<TabBar />
+	</div>
 {/if}

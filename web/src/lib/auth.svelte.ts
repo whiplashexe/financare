@@ -1,5 +1,6 @@
 import * as api from '#lib/api/auth.js';
 import { restoreSession, setSessionLostHandler } from '#lib/api/client.js';
+import { updatePreferences } from '#lib/api/profile.js';
 import { setAccessToken } from '#lib/api/token.js';
 
 type Status = 'loading' | 'signedIn' | 'signedOut';
@@ -40,6 +41,11 @@ class AuthStore {
 	async signUp(input: { name: string; email: string; password: string }) {
 		await api.register(input);
 		await this.load();
+	}
+
+	async setHideBalance(hide: boolean) {
+		const preferences = await updatePreferences({ hide_balance: hide });
+		if (this.user) this.user = { ...this.user, preferences };
 	}
 
 	async signOut() {
