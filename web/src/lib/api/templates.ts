@@ -52,3 +52,15 @@ export const recordTemplate = ({ id, idempotencyKey }: { id: string; idempotency
 		body: {},
 		headers: { 'Idempotency-Key': idempotencyKey }
 	});
+
+export const createTemplateFromTransaction = ({
+	name,
+	sourceTransactionId
+}: {
+	name: string;
+	sourceTransactionId: string;
+}) =>
+	request<Template>('/templates', {
+		method: 'POST',
+		body: { name, source_transaction_id: sourceTransactionId }
+	});

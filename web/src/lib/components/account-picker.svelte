@@ -9,13 +9,15 @@
 		label,
 		accounts,
 		hidden,
-		error
+		error,
+		allowClear = false
 	}: {
 		value?: string;
 		label: string;
 		accounts: Account[];
 		hidden: boolean;
 		error?: string;
+		allowClear?: boolean;
 	} = $props();
 </script>
 
@@ -28,7 +30,7 @@
 			<button
 				type="button"
 				aria-pressed={selected}
-				onclick={() => (value = account.id)}
+				onclick={() => (value = selected && allowClear ? '' : account.id)}
 				class={[
 					'flex min-w-0 flex-col gap-3 rounded-3xl border p-4 text-left text-foreground transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/30',
 					selected ? 'border-primary bg-primary text-primary-foreground!' : 'hover:bg-muted'

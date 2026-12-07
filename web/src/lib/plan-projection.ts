@@ -128,3 +128,98 @@ export const dueLabel = ({ key, today }: { key: string; today: string }) => {
 	if (days > 1) return `Due in ${days} days`;
 	return `${Math.abs(days)} ${Math.abs(days) === 1 ? 'day' : 'days'} overdue`;
 };
+
+export type DayPlans = {
+	recurring: RecurringPlan[];
+	oneTime: OneTimePlan[];
+};
+
+export const plansByDay = ({
+	recurring,
+	oneTime,
+	from,
+	to
+}: {
+	recurring: RecurringPlan[];
+	oneTime: OneTimePlan[];
+	from: string;
+	to: string;
+}) => {
+	const map = new Map<string, DayPlans>();
+	const bucket = (key: string) => {
+		const existing = map.get(key);
+		if (existing) return existing;
+		const created: DayPlans = { recurring: [], oneTime: [] };
+		map.set(key, created);
+		return created;
+	};
+	for (const plan of recurring) {
+		for (const key of projectRecurring({ plan, from, to })) bucket(key).recurring.push(plan);
+	}
+	for (const plan of oneTime) {
+		if (plan.status !== 'PLANNED' && plan.status !== 'MISSED') continue;
+		if (plan.date < from || plan.date > to) continue;
+		bucket(plan.date).oneTime.push(plan);
+	}
+	return map;
+};
+
+const DAY_MS = 86400000;
+
+export const buildDays = ({
+	today,
+	past,
+	future
+}: {
+	today: string;
+	past: number;
+	future: number;
+}) => {
+	const start = fromKey({ key: today }).getTime() - past * DAY_MS;
+	return Array.from({ length: past + future + 1 }, (_, index) => {
+		const date = new Date(start + index * DAY_MS);
+		return {
+			key: date.toISOString().slice(0, 10),
+			weekday: new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: 'UTC' }).format(date),
+			date: date.getUTCDate(),
+			month: new Intl.DateTimeFormat('en-GB', {
+				month: 'long',
+				year: 'numeric',
+				timeZone: 'UTC'
+			}).format(date)
+		};
+	});
+};
+
+export const dayTitle = ({ key, today }: { key: string; today: string }) => {
+	const days = Math.round(
+		(fromKey({ key }).getTime() - fromKey({ key: today }).getTime()) / DAY_MS
+	);
+	if (days === 0) return 'Today';
+	if (days === -1) return 'Yesterday';
+	return new Intl.DateTimeFormat('en-GB', {
+		weekday: 'long',
+		day: 'numeric',
+		month: 'short',
+		timeZone: 'UTC'
+	}).format(fromKey({ key }));
+};
+
+const UNITS: Record<Frequency, [string, string]> = {
+	DAILY: ['Daily', 'days'],
+	WEEKLY: ['Weekly', 'weeks'],
+	MONTHLY: ['Monthly', 'months'],
+	YEARLY: ['Yearly', 'years']
+};
+
+export const repeatLabel = ({ frequency, interval }: { frequency: Frequency; interval: number }) =>
+	interval <= 1 ? UNITS[frequency][0] : `Every ${interval} ${UNITS[frequency][1]}`;
+
+export const formatDayKey = (key: string) =>
+	new Intl.DateTimeFormat('en-GB', {
+		weekday: 'short',
+		day: 'numeric',
+		month: 'short',
+		year: 'numeric',
+		timeZone: 'UTC'
+	}).format(fromKey({ key }));

@@ -75,36 +75,41 @@
 	{:else}
 		<ul class="divide-y rounded-3xl border bg-card">
 			{#each transactions as transaction (transaction.id)}
-				<li class="flex items-center gap-3 p-4">
-					<div class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-muted">
-						<HugeiconsIcon icon={iconOf(transaction)} size={22} />
-					</div>
-					<div class="min-w-0 flex-1">
-						<div class="flex items-center gap-2">
-							<p class="truncate font-semibold">{transaction.name}</p>
-							{#if transaction.source === 'AUTO'}
-								<span class="rounded-full bg-muted px-2 py-0.5 text-xs font-medium">Auto</span>
+				<li class="first:*:rounded-t-3xl last:*:rounded-b-3xl">
+					<a
+						href={resolve('/(app)/transactions/[id]', { id: transaction.id })}
+						class="flex items-center gap-3 p-4 hover:bg-muted"
+					>
+						<div class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-muted">
+							<HugeiconsIcon icon={iconOf(transaction)} size={22} />
+						</div>
+						<div class="min-w-0 flex-1">
+							<div class="flex items-center gap-2">
+								<p class="truncate font-semibold">{transaction.name}</p>
+								{#if transaction.source === 'AUTO'}
+									<span class="rounded-full bg-muted px-2 py-0.5 text-xs font-medium">Auto</span>
+								{/if}
+							</div>
+							<p class="truncate text-sm text-muted-foreground">
+								{#if transaction.type === 'TRANSFER'}
+									{accountName(transaction.account_id)} → {accountName(transaction.to_account_id)}
+								{:else}
+									{accountName(transaction.account_id)} · {formatWhen(transaction.date)}
+								{/if}
+							</p>
+						</div>
+						<div class="flex flex-col items-end gap-1">
+							<p class={['font-bold whitespace-nowrap', TONES[transaction.type]]}>
+								{SIGNS[transaction.type]}{formatMoney({ amount: transaction.amount, hidden })}
+							</p>
+							{#if transaction.images_count > 0}
+								<p class="flex items-center gap-1 text-sm text-muted-foreground">
+									<HugeiconsIcon icon={Camera01Icon} size={14} />
+									{transaction.images_count}
+								</p>
 							{/if}
 						</div>
-						<p class="truncate text-sm text-muted-foreground">
-							{#if transaction.type === 'TRANSFER'}
-								{accountName(transaction.account_id)} → {accountName(transaction.to_account_id)}
-							{:else}
-								{accountName(transaction.account_id)} · {formatWhen(transaction.date)}
-							{/if}
-						</p>
-					</div>
-					<div class="flex flex-col items-end gap-1">
-						<p class={['font-bold whitespace-nowrap', TONES[transaction.type]]}>
-							{SIGNS[transaction.type]}{formatMoney({ amount: transaction.amount, hidden })}
-						</p>
-						{#if transaction.images_count > 0}
-							<p class="flex items-center gap-1 text-sm text-muted-foreground">
-								<HugeiconsIcon icon={Camera01Icon} size={14} />
-								{transaction.images_count}
-							</p>
-						{/if}
-					</div>
+					</a>
 				</li>
 			{/each}
 		</ul>

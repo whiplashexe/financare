@@ -1,4 +1,4 @@
-import type { TransactionInput } from '#lib/api/transactions.js';
+import type { TransactionInput, TransactionUpdate } from '#lib/api/transactions.js';
 import { checkItems, itemDraft, toItemInputs } from '#lib/transaction-items.js';
 import z from 'zod';
 
@@ -64,4 +64,22 @@ export const toTransactionInput = (values: TransactionValues): TransactionInput 
 	if (values.tags.length) input.tags = values.tags;
 	if (values.template_id) input.template_id = values.template_id;
 	return input;
+};
+
+export const toTransactionUpdate = (values: TransactionValues): TransactionUpdate => {
+	const isTransfer = values.type === 'TRANSFER';
+	return {
+		type: values.type,
+		name: values.name,
+		amount: Number(values.amount),
+		date: new Date(values.date).toISOString(),
+		account_id: values.account_id,
+		to_account_id: isTransfer ? values.to_account_id : null,
+		...(isTransfer ? { admin_fee: Number(values.admin_fee || 0) } : {}),
+		category_id: !isTransfer && values.category_id ? values.category_id : null,
+		location: values.location || null,
+		note: values.note || null,
+		tags: values.tags,
+		items: isTransfer ? [] : toItemInputs({ items: values.items })
+	};
 };

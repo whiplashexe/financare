@@ -1,5 +1,6 @@
 import { request } from './client.js';
-import type { TransactionType } from './dashboard.js';
+import type { TemplateItem } from './templates.js';
+import type { TransactionSummary, TransactionType } from './dashboard.js';
 
 export type TransactionItemInput = {
 	name: string;
@@ -43,3 +44,67 @@ export const createTransaction = ({
 		body: input,
 		headers: { 'Idempotency-Key': idempotencyKey }
 	});
+
+export const listTransactions = ({
+	from,
+	to,
+	q,
+	limit = 100
+}: {
+	from?: string;
+	to?: string;
+	q?: string;
+	limit?: number;
+}) => {
+	const params = new URLSearchParams({ limit: String(limit) });
+	if (from) params.set('from', from);
+	if (to) params.set('to', to);
+	if (q) params.set('q', q);
+	return request<TransactionSummary[]>(`/transactions?${params.toString()}`);
+};
+
+export type Transaction = {
+	id: string;
+	type: TransactionType;
+	name: string;
+	amount: number;
+	date: string;
+	account_id: string;
+	to_account_id: string | null;
+	admin_fee: number | null;
+	category_id: string | null;
+	parent_transaction_id: string | null;
+	location: string | null;
+	note: string | null;
+	tags: string[];
+	source: 'MANUAL' | 'AUTO';
+	items: TemplateItem[];
+	items_total: number;
+	images: { id: string; url: string }[];
+};
+
+export type TransactionUpdate = {
+	type: TransactionType;
+	name: string;
+	amount: number;
+	date: string;
+	account_id: string;
+	to_account_id: string | null;
+	admin_fee?: number;
+	category_id: string | null;
+	location: string | null;
+	note: string | null;
+	tags: string[];
+	items: TransactionItemInput[];
+};
+
+export const getTransaction = (id: string) => request<Transaction>(`/transactions/${id}`);
+
+export const updateTransaction = ({ id, input }: { id: string; input: TransactionUpdate }) =>
+	request<{ warnings: CreateTransactionResult['warnings'] }>(`/transactions/${id}`, {
+		method: 'PATCH',
+		body: input
+	});
+
+export const deleteTransaction = (id: string) =>
+	request<void>(`/transactions/${id}`, { method: 'DELETE' });
